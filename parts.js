@@ -56,7 +56,7 @@ export function groupedTxns(txns) {
     return `<section class="daygroup">
       <header class="daygroup__head">
         <span>${esc(fmtDateAr(date, true))}</span>
-        <span class="daygroup__sum">${dayIn ? `<b class="is-in">${fmtMoney(dayIn, { force: 'pos' })}</b> ` : ''}${dayTotal ? `<b class="is-out">${fmtMoney(dayTotal, { force: 'neg' })}</b>` : ''}</span>
+        <span class="daygroup__sum">${list.length > 1 ? `${dayIn ? `<b class="is-in">${fmtMoney(dayIn, { force: 'pos' })}</b> ` : ''}${dayTotal ? `<b class="is-out">${fmtMoney(dayTotal, { force: 'neg' })}</b>` : ''}` : ''}</span>
       </header>
       ${txnList(list, { showDate: false })}
     </section>`;
