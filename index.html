@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>فلوسي — دفتر مصاريفك وفلوسك في جيبك</title>
+<meta name="description" content="فلوسي: تطبيق عربي لتسجيل المصاريف والدخل، ميزانية شهرية، أهداف توفير، تقارير، ومكتبة تعلّم مالي. يشتغل أوفلاين وبياناتك على جهازك.">
+<meta name="theme-color" content="#070d18">
+<meta name="color-scheme" content="dark light">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="فلوسي">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+<script>
+  try {
+    var raw = localStorage.getItem('floosy.db.v1');
+    if (raw) {
+      var db = JSON.parse(raw);
+      var t = db && db.profile && db.profile.theme;
+      if (t) document.documentElement.dataset.theme = t;
+    }
+  } catch (e) {}
+</script>
+</head>
+<body>
+  <div id="app">
+    <header id="topbar"></header>
+    <main id="view" tabindex="-1"></main>
+    <nav id="tabbar" aria-label="التنقل الرئيسي"></nav>
+  </div>
+  <div id="sheet-root"></div>
+  <div id="toast-root" aria-live="polite"></div>
+  <noscript>
+    <div style="padding:24px;font-family:system-ui;text-align:center">
+      <h1>فلوسي</h1>
+      <p>التطبيق ده محتاج تشغيل JavaScript في المتصفح.</p>
+    </div>
+  </noscript>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
