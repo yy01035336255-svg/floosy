@@ -4,7 +4,7 @@
    أي ملف جديد لازم يتضاف في PRECACHE، وأي تعديل لازم يرفع CACHE_VERSION.
    ========================================================================== */
 
-const CACHE_VERSION = 'floosy-v1.2.0';
+const CACHE_VERSION = 'floosy-v1.3.0';
 const PRECACHE = [
   './',
   './index.html',
