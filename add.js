@@ -96,6 +96,8 @@ export default {
         <div class="amountbox__value" id="amtDisplay">${amountText()}<span class="amountbox__cur">ج.م</span></div>
       </div>
 
+      ${numpadHTML()}
+
       ${!isTransfer ? `
       <div class="field">
         <label class="field__label">التصنيف</label>
@@ -139,8 +141,6 @@ export default {
           <input id="fNote" class="input" type="text" placeholder="مثال: غدا مع الشلة" maxlength="120" value="${esc(form.note)}">
         </div>
       </div>
-
-      ${numpadHTML()}
 
       <div class="savebar">
         ${form.editing ? `<button class="btn btn--danger btn--ghost" data-act="del">حذف</button>` : ''}
