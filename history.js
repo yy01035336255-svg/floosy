@@ -4,23 +4,25 @@
 
 import {
   app, esc, fmtMoney, fmtMonthAr, monthKeyNow, monthKeyShift, txnsInPeriod,
-  periodTotals, categoryById, walletById,
+  periodTotals, categoryById, walletById, searchAll, fmtDateSmart,
 } from './store.js';
 import { icon } from './dom.js';
 import { groupedTxns, monthSwitcher } from './parts.js';
 
-const state = { kind: 'all', q: '', searchOpen: false };
+const state = { kind: 'all', q: '', searchOpen: false, allTime: false };
 
 export default {
   title: 'الحركات',
 
   render() {
     const month = app.ui.month || monthKeyNow();
-    let list = txnsInPeriod(month);
+    let list = state.allTime ? [...app.db.txns].sort((a, b) => b.date.localeCompare(a.date)) : txnsInPeriod(month);
     const tot = periodTotals(month);
 
     if (state.kind !== 'all') list = list.filter((t) => t.kind === state.kind);
-    if (state.q.trim()) {
+    if (state.allTime && state.q.trim()) {
+      list = searchAll(state.q, 200).filter((t) => state.kind === 'all' || t.kind === state.kind);
+    } else if (state.q.trim()) {
       const q = state.q.trim().toLowerCase();
       list = list.filter((t) => {
         const cat = categoryById(t.categoryId);
@@ -52,6 +54,7 @@ export default {
 
       <div class="chips chips--filter">
         ${chips.map((c) => `<button class="chip ${state.kind === c.v ? 'is-active' : ''}" data-act="setKind" data-value="${c.v}">${c.l}</button>`).join('')}
+        <button class="chip chip--scope ${state.allTime ? 'is-active' : ''}" data-act="toggleScope">${state.allTime ? 'كل الفترات' : 'الشهر ده'}</button>
       </div>
 
       <div class="sumstrip">
@@ -73,6 +76,10 @@ export default {
   },
 
   actions: {
+    toggleScope() {
+      state.allTime = !state.allTime;
+      rerender();
+    },
     setKind(el) {
       state.kind = el.dataset.value;
       rerender();
