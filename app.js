@@ -4,9 +4,10 @@
 
 import {
   app, load, save, esc, fmtMoney, fmtDateAr, categoryById, walletById,
-  deleteTxn, emit, todayISO,
+  deleteTxn, emit, todayISO, runRecurring, needsDailyNudge, markNudged,
+  backupOverdue, exportJSON,
 } from './store.js';
-import { icon, toast, openSheet, confirmDialog } from './dom.js';
+import { icon, toast, openSheet, confirmDialog, downloadFile } from './dom.js';
 import { initRouter, setGlobalActions, rerender, go } from './router.js';
 import { startOnboarding, seedIfEmpty } from './onboarding.js';
 
@@ -40,6 +41,63 @@ function boot() {
 
   registerSW();
   watchInstall();
+  afterBoot();
+}
+
+/* ------------------------- مهام بعد التشغيل ---------------------------- */
+
+function afterBoot() {
+  // 1) الحركات المتكررة المستحقة
+  const posted = runRecurring();
+  if (posted > 0) {
+    setTimeout(() => toast(`اتسجّلت ${posted} حركة متكررة لوحدها.`, 'good'), 900);
+    rerender();
+  }
+  // 2) تصدير تلقائي لو عدّى أسبوع
+  if (app.db.settings.autoBackup && backupOverdue()) {
+    setTimeout(() => {
+      const ok = downloadFile(`floosy-auto-${todayISO()}.json`, exportJSON());
+      if (ok) {
+        app.db.meta.lastBackupAt = new Date().toISOString();
+        save(true);
+        toast('اتنزلت نسخة احتياطية تلقائية.', 'good');
+      }
+    }, 1600);
+  }
+  // 3) تذكير يومي
+  maybeNotify();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      const n = runRecurring();
+      if (n > 0) rerender();
+      maybeNotify();
+    }
+  });
+  // 4) فحص كل دقيقة لو التطبيق مفتوح
+  setInterval(() => { maybeNotify(); }, 60000);
+}
+
+async function maybeNotify() {
+  if (!needsDailyNudge()) return;
+  try {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const reg = await navigator.serviceWorker.getRegistration();
+    const body = 'لسه مفيش حركة مسجّلة النهاردة. ثانيتين وتخلص.';
+    if (reg && reg.showNotification) {
+      await reg.showNotification('فلوسي — سجّل مصروف النهاردة', {
+        body,
+        icon: 'icon-192.png',
+        badge: 'icon-192.png',
+        tag: 'floosy-daily',
+        dir: 'rtl',
+        lang: 'ar',
+        data: { url: './#/add?kind=expense' },
+      });
+    } else {
+      new Notification('فلوسي — سجّل مصروف النهاردة', { body, dir: 'rtl', lang: 'ar' });
+    }
+    markNudged();
+  } catch (e) { /* التنبيهات مش متاحة */ }
 }
 
 function applyTheme() {
