@@ -205,6 +205,10 @@ function defaultDb() {
       hideAmounts: false,
       haptic: true,
       lastTipDate: '',
+      reminderEnabled: false,
+      reminderTime: '21:00',
+      lastReminderAt: '',
+      autoBackup: false,
     },
     wallets: [],
     categories: [],
@@ -212,6 +216,7 @@ function defaultDb() {
     goals: [],
     debts: [],
     recurring: [],
+    rollovers: [],
     meta: {
       lastBackupAt: '',
       firstTxnAt: '',
@@ -266,7 +271,7 @@ function normalize(db) {
   db.profile = Object.assign({}, base.profile, db.profile || {});
   db.settings = Object.assign({}, base.settings, db.settings || {});
   db.meta = Object.assign({}, base.meta, db.meta || {});
-  for (const k of ['wallets', 'categories', 'txns', 'goals', 'debts', 'recurring']) {
+  for (const k of ['wallets', 'categories', 'txns', 'goals', 'debts', 'recurring', 'rollovers']) {
     if (!Array.isArray(db[k])) db[k] = [];
   }
   db.txns.forEach((t) => {
@@ -730,4 +735,194 @@ export function storageInfo() {
   let bytes = 0;
   try { bytes = new Blob([localStorage.getItem(DB_KEY) || '']).size; } catch (e) { bytes = 0; }
   return { bytes, txns: app.db.txns.length, wallets: app.db.wallets.length, kb: Math.round(bytes / 1024) };
+}
+
+
+/* ============================ الحركات المتكررة ============================ */
+
+export const FREQ_LABEL = { daily: 'كل يوم', weekly: 'كل أسبوع', monthly: 'كل شهر' };
+
+function advanceDate(iso, freq) {
+  const d = parseISO(iso);
+  if (freq === 'daily') d.setDate(d.getDate() + 1);
+  else if (freq === 'weekly') d.setDate(d.getDate() + 7);
+  else d.setMonth(d.getMonth() + 1);
+  return isoOf(d);
+}
+
+export function addRecurring(r) {
+  const rec = {
+    id: uid('r'),
+    name: (r.name || 'حركة متكررة').trim().slice(0, 50),
+    amountMinor: Math.round(Number(r.amountMinor) || 0),
+    kind: r.kind === 'income' ? 'income' : 'expense',
+    categoryId: r.categoryId || '',
+    walletId: r.walletId || (app.db.wallets[0] && app.db.wallets[0].id) || '',
+    note: (r.note || '').slice(0, 120),
+    freq: ['daily', 'weekly', 'monthly'].includes(r.freq) ? r.freq : 'monthly',
+    startDate: r.startDate || todayISO(),
+    lastPosted: r.lastPosted || '',
+    active: r.active !== false,
+    createdAt: new Date().toISOString(),
+  };
+  app.db.recurring.push(rec);
+  emit('recurring:add');
+  return rec;
+}
+
+/** الحركات المستحقة لحد تاريخ معين (بدون تسجيل) */
+export function pendingRecurring(today = todayISO()) {
+  const out = [];
+  for (const r of app.db.recurring) {
+    if (!r.active || !(r.amountMinor > 0)) continue;
+    let cursor = r.lastPosted ? advanceDate(r.lastPosted, r.freq) : r.startDate;
+    let guard = 0;
+    while (cursor <= today && guard < 90) {
+      out.push({ rec: r, date: cursor });
+      cursor = advanceDate(cursor, r.freq);
+      guard++;
+    }
+  }
+  return out;
+}
+
+/** يسجّل كل الحركات المستحقة مرة واحدة (idempotent) */
+export function runRecurring(today = todayISO()) {
+  const due = pendingRecurring(today);
+  if (!due.length) return 0;
+  for (const item of due) {
+    const r = item.rec;
+    app.db.txns.push({
+      id: uid('tx'),
+      kind: r.kind,
+      amountMinor: r.amountMinor,
+      walletId: r.walletId,
+      toWalletId: '',
+      categoryId: r.categoryId,
+      date: item.date,
+      note: r.name,
+      tags: ['recurring'],
+      recurringId: r.id,
+      createdAt: new Date().toISOString(),
+    });
+    r.lastPosted = item.date;
+  }
+  emit('recurring:run');
+  return due.length;
+}
+
+export function deleteRecurring(id) {
+  app.db.recurring = app.db.recurring.filter((r) => r.id !== id);
+  emit('recurring:delete');
+}
+
+/* ============================== إغلاق الشهر ============================== */
+
+export function monthSummary(monthKey) {
+  const tot = periodTotals(monthKey);
+  const cats = categoryTotals(monthKey, 'expense');
+  const safe = safeToSpend(monthKey);
+  const prev = periodTotals(monthKeyShift(monthKey, -1));
+  const days = periodRange(monthKey).days;
+  const activeDays = new Set(app.db.txns.filter((t) => monthKeyOf(t.date) === monthKey).map((t) => t.date)).size;
+  return {
+    ...tot,
+    topCat: cats[0] || null,
+    budget: safe.budget,
+    remaining: safe.remaining,
+    days,
+    activeDays,
+    avgPerDay: Math.round(tot.expense / Math.max(1, days)),
+    vsPrev: prev.expense ? Math.round(((tot.expense - prev.expense) / prev.expense) * 100) : 0,
+  };
+}
+
+/** يرحّل متبقي الشهر إلى محفظة كدخل «ترحيل متبقي» */
+export function carryOver(monthKey, amountMinor, walletId) {
+  if (!(amountMinor > 0)) return null;
+  let cat = app.db.categories.find((c) => c.name === 'ترحيل متبقي' && c.kind === 'income');
+  if (!cat) {
+    cat = addCategory({ name: 'ترحيل متبقي', kind: 'income', icon: 'swap', color: '#22d3ee' });
+  }
+  const txn = addTxn({
+    kind: 'income',
+    amountMinor,
+    walletId,
+    categoryId: cat.id,
+    date: todayISO(),
+    note: `متبقي ${fmtMonthAr(monthKey)}`,
+    tags: ['rollover'],
+  });
+  app.db.rollovers.push({ id: uid('ro'), month: monthKey, amountMinor, walletId, txnId: txn.id, at: new Date().toISOString() });
+  emit('rollover:add');
+  return txn;
+}
+
+/* ============================ تذكير يومي ونسخ ============================ */
+
+export function needsDailyNudge() {
+  const s = app.db.settings;
+  if (!s.reminderEnabled) return false;
+  const today = todayISO();
+  if (s.lastReminderAt === today) return false;
+  const [h, m] = (s.reminderTime || '21:00').split(':').map(Number);
+  const now = new Date();
+  if (now.getHours() * 60 + now.getMinutes() < (h || 0) * 60 + (m || 0)) return false;
+  return app.db.txns.every((t) => t.date !== today);
+}
+
+export function markNudged() {
+  app.db.settings.lastReminderAt = todayISO();
+  save(true);
+}
+
+export function backupOverdue() {
+  if (!app.db.txns.length) return false;
+  const last = app.db.meta.lastBackupAt;
+  if (!last) return app.db.txns.length >= 3;
+  return daysBetween(String(last).slice(0, 10), todayISO()) >= 7;
+}
+
+/* ============================ إحصاءات الإدخال =========================== */
+
+/** أكثر المبالغ/التصنيفات تكرارًا لإضافة سريعة من الرئيسية */
+export function quickPicks(limit = 4) {
+  const map = new Map();
+  for (const t of app.db.txns) {
+    if (t.kind !== 'expense' || t.tags && t.tags.includes('recurring')) continue;
+    const key = `${t.categoryId}|${t.amountMinor}`;
+    const cur = map.get(key) || { categoryId: t.categoryId, amountMinor: t.amountMinor, count: 0, walletId: t.walletId, note: t.note };
+    cur.count++;
+    map.set(key, cur);
+  }
+  const picks = [...map.values()].sort((a, b) => b.count - a.count).slice(0, limit);
+  if (picks.length) return picks;
+  // بديل افتراضي لأول استخدام
+  const cats = app.db.categories.filter((c) => c.kind === 'expense');
+  const wallet = (app.db.wallets[0] || {}).id || '';
+  return [15, 25, 50, 100].map((v, i) => ({
+    categoryId: (cats[i] || cats[0] || {}).id || '',
+    amountMinor: v * 100,
+    count: 0,
+    walletId: wallet,
+    note: '',
+  }));
+}
+
+/** إجمالي كل الفترات (للنسخ الاحتياطي والبحث) */
+export function searchAll(q, limit = 120) {
+  const term = String(q || '').trim().toLowerCase();
+  if (!term) return [];
+  return app.db.txns
+    .filter((t) => {
+      const cat = categoryById(t.categoryId);
+      const w = walletById(t.walletId);
+      return (t.note || '').toLowerCase().includes(term)
+        || (cat && cat.name.toLowerCase().includes(term))
+        || (w && w.name.toLowerCase().includes(term))
+        || String(t.amountMinor / 100).includes(term)
+        || t.date.includes(term);
+    })
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, limit);
 }
