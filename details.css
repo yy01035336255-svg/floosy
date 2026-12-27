@@ -492,3 +492,14 @@ body.hide-amounts .goalcard__nums b {
 .envrow .prow__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .envrow__spent { font-size: 11.5px; flex: 0 0 auto; }
 .envrow__input { width: 92px; flex: 0 0 auto; text-align: center; padding: 9px 8px; }
+
+/* --------------------------- إدارة التصنيفات ------------------------------ */
+.catmanage { display: flex; flex-direction: column; gap: 6px; }
+.catrow {
+  display: flex; align-items: center; gap: 9px; width: 100%;
+  padding: 10px 12px; border-radius: 12px;
+  background: var(--surface-2); border: 1px solid var(--line);
+  color: var(--text); text-align: start; font: inherit; cursor: pointer;
+}
+.catrow__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; }
+.catrow__count { font-size: 11.5px; color: var(--text-dim); }
