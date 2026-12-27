@@ -6,7 +6,7 @@ import {
   app, esc, fmtMoney, fmtMonthAr, monthKeyNow, monthKeyShift, totalBalance,
   periodTotals, safeToSpend, recentTxns, streakDays, budgetRemaining, dayTotals,
   todayISO, pct, walletById, quickPicks, addTxn, categoryById, needsDailyNudge,
-  backupOverdue, pendingRecurring, markNudged, fmtDateSmart,
+  backupOverdue, pendingRecurring, markNudged, fmtDateSmart, categoryTotals,
 } from './store.js';
 import { icon, toast } from './dom.js';
 import { txnList, sectionHead, monthSwitcher, bigNumber } from './parts.js';
@@ -44,6 +44,18 @@ export default {
     const picks = quickPicks(4);
     const todayTxns = db.txns.filter((t) => t.date === todayISO());
     const dueCount = pendingRecurring().length;
+
+  const envSpent = new Map(categoryTotals(app.ui.month || monthKeyNow(), 'expense').map((c) => [c.id, c.amountMinor]));
+  const envNear = (() => {
+    let worst = null;
+    for (const c of app.db.categories) {
+      if (c.kind !== 'expense' || !(Number(c.budgetMinor) > 0)) continue;
+      const spent = envSpent.get(c.id) || 0;
+      const p = Math.round((spent / c.budgetMinor) * 100);
+      if (p >= 80 && (!worst || p > worst.pct)) worst = { name: c.name, pct: p };
+    }
+    return worst;
+  })();
     const backupDue = backupOverdue();
     const spentPct = safe.budget > 0 ? pct(safe.spent, safe.budget) : 0;
     const todayPct = safe.perDay > 0 ? pct(safe.todaySpent, safe.perDay) : 0;
@@ -104,6 +116,12 @@ export default {
         ${icon('bulb', 'ico', 18)}
         <span>لسه مفيش حركة النهاردة. ثانيتين وتسجّلها من فوق.</span>
       </div>` : ''}
+
+      ${envNear ? `<button class="banner banner--warn" data-go="budget">
+        ${icon('alert', 'ico', 18)}
+        <span>مغلّف «${esc(envNear.name)}» وصل ${envNear.pct}%، خد بالك باقي الشهر.</span>
+        ${icon('left', 'ico', 16)}
+      </button>` : ''}
 
       ${backupDue ? `<button class="banner banner--soft" data-go="settings">
         ${icon('download', 'ico', 18)}
