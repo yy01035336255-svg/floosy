@@ -4,7 +4,7 @@
    أي ملف جديد لازم يتضاف في PRECACHE، وأي تعديل لازم يرفع CACHE_VERSION.
    ========================================================================== */
 
-const CACHE_VERSION = 'floosy-v1.3.5';
+const CACHE_VERSION = 'floosy-v1.3.6';
 const PRECACHE = [
   './',
   './index.html',
@@ -43,7 +43,7 @@ const PRECACHE = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_VERSION)
-      .then((cache) => cache.addAll(PRECACHE).catch(() => null))
+      .then((cache) => cache.addAll(PRECACHE.map((u) => new Request(u, { cache: 'reload' }))).catch(() => null))
       .then(() => self.skipWaiting())
   );
 });
