@@ -5,7 +5,8 @@
 import {
   app, esc, fmtMoney, fmtMonthAr, monthKeyNow, monthKeyShift, totalBalance,
   periodTotals, safeToSpend, recentTxns, streakDays, budgetRemaining, dayTotals,
-  todayISO, pct, walletById,
+  todayISO, pct, walletById, quickPicks, addTxn, categoryById, needsDailyNudge,
+  backupOverdue, pendingRecurring, markNudged, fmtDateSmart,
 } from './store.js';
 import { icon, toast } from './dom.js';
 import { txnList, sectionHead, monthSwitcher, bigNumber } from './parts.js';
@@ -39,6 +40,10 @@ export default {
     const name = db.profile.name || '';
     const tip = tipOfDay(dayOfYear() + 1);
 
+    const picks = quickPicks(4);
+    const todayTxns = db.txns.filter((t) => t.date === todayISO());
+    const dueCount = pendingRecurring().length;
+    const backupDue = backupOverdue();
     const spentPct = safe.budget > 0 ? pct(safe.spent, safe.budget) : 0;
     const todayPct = safe.perDay > 0 ? pct(safe.todaySpent, safe.perDay) : 0;
 
@@ -77,6 +82,33 @@ export default {
           <span>تحويل</span>
         </button>
       </div>
+
+      <div class="quickpicks">
+        <span class="quickpicks__label">إضافة بضغطة واحدة</span>
+        <div class="chips">
+          ${picks.map((p, i) => `<button class="chip chip--quick" data-act="quickAdd" data-idx="${i}">
+            <b>${fmtMoney(p.amountMinor)}</b> ${esc(categoryById(p.categoryId)?.name || 'مصروف')}
+          </button>`).join('')}
+          <button class="chip chip--quick chip--more" data-go="add" data-kind="expense">مبلغ تاني</button>
+        </div>
+      </div>
+
+      ${dueCount ? `<button class="banner banner--warn" data-go="recurring">
+        ${icon('clock', 'ico', 18)}
+        <span><b>${dueCount}</b> حركة متكررة مستحقة — اضغط لتسجيلها</span>
+        ${icon('left', 'ico', 16)}
+      </button>` : ''}
+
+      ${!todayTxns.length ? `<div class="banner banner--soft">
+        ${icon('bulb', 'ico', 18)}
+        <span>لسه مفيش حركة النهاردة. ثانيتين وتسجّلها من فوق.</span>
+      </div>` : ''}
+
+      ${backupDue ? `<button class="banner banner--soft" data-go="settings">
+        ${icon('download', 'ico', 18)}
+        <span>عدّى أسبوع من غير نسخة احتياطية. اضغط وصدّر نسخة.</span>
+        ${icon('left', 'ico', 16)}
+      </button>` : ''}
 
       ${safe.hasBudget ? `
       <section class="card card--safe">
@@ -145,6 +177,23 @@ export default {
   },
 
   actions: {
+    quickAdd(el) {
+      const idx = Number(el.dataset.idx || 0);
+      const p = quickPicks(4)[idx];
+      if (!p) { toast('جرّب من زر «مصروف».', 'info'); return; }
+      const cat = categoryById(p.categoryId);
+      addTxn({
+        kind: 'expense',
+        amountMinor: p.amountMinor,
+        categoryId: p.categoryId,
+        walletId: p.walletId || (app.db.wallets[0] || {}).id,
+        date: todayISO(),
+        note: p.note || (cat ? cat.name : ''),
+      });
+      markNudged();
+      toast(`اتسجّل ${fmtMoney(p.amountMinor)} — ${cat ? cat.name : 'مصروف'}`, 'good');
+      window.dispatchEvent(new CustomEvent('floosy:rerender'));
+    },
     shiftMonth(el) {
       const dir = Number(el.dataset.dir || 1);
       let next = monthKeyShift(app.ui.month, dir);
