@@ -5,6 +5,7 @@
 import {
   app, esc, fmtMoney, save, emit, exportJSON, importJSON, wipeAll, storageInfo,
   toMinor, fmtMonthAr, todayISO, monthKeyNow,
+  categoryTxnCount, updateCategory, deleteCategory,
 } from './store.js';
 import { icon, toast, openSheet, confirmDialog, downloadFile, pickFile } from './dom.js';
 import { VERSION } from './roadmap-data.js';
@@ -83,6 +84,19 @@ export default {
       </section>
 
       <section class="card">
+        <div class="card__head"><h2>التصنيفات</h2></div>
+        <p class="muted" style="margin:0 0 10px">تقدر تغيّر اسم أي تصنيف، أو تحذفه وتنقل حركاته لتصنيف تاني — مفيش حركة بتضيع.</p>
+        <div class="catmanage">
+          ${app.db.categories.map((c) => `<button class="catrow" data-act="editCat" data-id="${c.id}">
+            <i class="dot" style="background:${c.color}"></i>
+            <span class="catrow__name">${esc(c.name)}</span>
+            <span class="catrow__count">${categoryTxnCount(c.id)}</span>
+            ${icon('left', 'ico', 14)}
+          </button>`).join('')}
+        </div>
+      </section>
+
+      <section class="card">
         <div class="card__head"><h2>التطبيق</h2></div>
         <div class="setrow">
           <div><b>تثبيت على الشاشة الرئيسية</b><span class="muted">يشتغل أوفلاين زي أي تطبيق</span></div>
@@ -128,6 +142,67 @@ export default {
       rerender();
     },
 
+    editCat(el) {
+      const id = el.dataset.id;
+      const cat = app.db.categories.find((c) => c.id === id);
+      if (!cat) return;
+      const count = categoryTxnCount(id);
+      const others = app.db.categories.filter((c) => c.id !== id && c.kind === cat.kind);
+      openSheet({
+        title: 'تعديل التصنيف',
+        body: `<label class="field__label">الاسم</label>
+          <input class="input" id="catName" type="text" maxlength="40" value="${esc(cat.name)}">
+          <p class="muted" style="margin:10px 0 0">فيه <b>${count}</b> حركة على التصنيف ده.</p>
+          <div id="moveWrap" style="display:none;margin-top:10px">
+            <label class="field__label">انقل الحركات لـ</label>
+            <div class="chips chips--wrap">${others.map((c) => `<button class="chip" data-move="${c.id}" style="--chip:${c.color}">${esc(c.name)}</button>`).join('')}</div>
+          </div>`,
+        actions: `<button class="btn btn--danger btn--ghost" id="catDel">حذف</button>
+          <button class="btn btn--ghost" data-close="1">إلغاء</button>
+          <button class="btn btn--primary" id="catSave">حفظ</button>`,
+        onMount(sheetEl, close) {
+          let moveTo = (others[0] || {}).id || '';
+          sheetEl.querySelectorAll('[data-move]').forEach((b) => b.onclick = () => {
+            moveTo = b.dataset.move;
+            sheetEl.querySelectorAll('[data-move]').forEach((x) => x.classList.toggle('is-active', x === b));
+          });
+          sheetEl.querySelector('#catSave').onclick = () => {
+            const nm = sheetEl.querySelector('#catName').value.trim();
+            if (!nm) { toast('اكتب اسم للتصنيف.', 'warn'); return; }
+            updateCategory(id, { name: nm });
+            close();
+            toast('اتحفظ التصنيف.', 'good');
+            rerender();
+          };
+          const delBtn = sheetEl.querySelector('#catDel');
+          delBtn.onclick = () => {
+            if (count > 0 && !others.length) {
+              toast('مينفعش تحذفه — مفيش تصنيف تاني تنقل له الحركات.', 'warn');
+              return;
+            }
+            if (count > 0) {
+              const wrap = sheetEl.querySelector('#moveWrap');
+              wrap.style.display = 'block';
+              if (!wrap.dataset.armed) {
+                wrap.dataset.armed = '1';
+                delBtn.textContent = 'تأكيد الحذف';
+                toast('اختار تصنيف تنقل له الحركات، وبعدها اضغط تأكيد الحذف.', 'warn');
+                return;
+              }
+              deleteCategory(id, moveTo);
+              close();
+              toast('اتحذف التصنيف واتنقلت حركاته.', 'good');
+              rerender();
+              return;
+            }
+            deleteCategory(id, '');
+            close();
+            toast('اتحذف التصنيف.', 'good');
+            rerender();
+          };
+        },
+      });
+    },
     editReminderTime() {
       const cur = app.db.settings.reminderTime || '21:00';
       openSheet({
