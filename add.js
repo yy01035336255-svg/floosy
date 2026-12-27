@@ -244,10 +244,16 @@ export default {
       }
       if (!form.walletId) { toast('اختار محفظة.', 'warn'); return; }
 
+      let catId = form.categoryId;
+      let autoPicked = null;
+      if (form.kind === 'expense' && !form.catTouched && form.note) {
+        const guess = suggestCategory(form.note, 'expense');
+        if (guess) { catId = guess; autoPicked = (app.db.categories.find((c) => c.id === guess) || {}).name || null; }
+      }
       const payload = {
         kind: form.kind,
         amountMinor: minor,
-        categoryId: form.kind === 'transfer' ? '' : form.categoryId,
+        categoryId: form.kind === 'transfer' ? '' : catId,
         walletId: form.walletId,
         toWalletId: form.kind === 'transfer' ? form.toWalletId : '',
         date: form.date,
@@ -258,7 +264,7 @@ export default {
         toast('اتعدّلت.', 'good');
       } else {
         addTxn(payload);
-        toast('اتسجّلت. كمّل كده!', 'good');
+        toast(autoPicked ? 'اتسجّلت في «' + autoPicked + '» من الملاحظة.' : 'اتسجّلت. كمّل كده!', 'good');
       }
       haptic(20);
       form = null;
