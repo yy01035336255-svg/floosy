@@ -1,0 +1,224 @@
+/* فلوسي — screens.css: الشاشات والتفاصيل والرسوم والنوافذ */
+/* ------------------------------ شاشة الإضافة ----------------------------- */
+
+.screen--add { padding-bottom: 90px; }
+.amountbox {
+  border-radius: 20px;
+  padding: 16px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.amountbox__label { font-size: 11.5px; color: var(--text-dim); }
+.amountbox__value {
+  font-size: 38px; font-weight: 800; letter-spacing: -.5px;
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+.amountbox__cur { font-size: 13px; color: var(--text-dim); margin-inline-start: 6px; }
+.amountbox--expense .amountbox__value { color: var(--out); }
+.amountbox--income .amountbox__value { color: var(--in); }
+.amountbox--transfer .amountbox__value { color: var(--move); }
+
+.numpad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  margin-top: 2px;
+  direction: ltr;
+}
+.numpad__key {
+  padding: 15px 0;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 20px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.numpad__key:active { background: var(--surface-3); }
+.numpad__key--del { color: var(--out); }
+
+.savebar {
+  position: fixed;
+  inset-inline: 0;
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 10px 14px;
+  display: flex;
+  gap: 8px;
+  background: linear-gradient(to top, var(--bg) 70%, transparent);
+  z-index: 32;
+}
+.savebar .btn--primary { flex: 1; }
+
+/* ------------------------------- الأرقام -------------------------------- */
+
+.budget__nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.budget__nums > div { display: flex; flex-direction: column; gap: 2px; }
+.budget__nums span { font-size: 11px; }
+.budget__nums b { font-size: 16px; font-weight: 800; }
+
+.kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.kpi {
+  border-radius: 14px;
+  padding: 10px;
+  background: var(--surface-2);
+  display: flex; flex-direction: column; gap: 2px;
+}
+.kpi span { font-size: 11px; color: var(--text-dim); }
+.kpi b { font-size: 15px; }
+.kpi--in b { color: var(--in); }
+.kpi--out b { color: var(--out); }
+
+.sumstrip {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 11.5px;
+}
+.sumstrip > div { display: flex; flex-direction: column; gap: 1px; }
+.sumstrip b { font-size: 13px; }
+
+/* --------------------------------- الرسوم -------------------------------- */
+
+.donutwrap { position: relative; display: grid; place-items: center; }
+.donutwrap canvas { width: 100%; }
+.donutcenter {
+  position: absolute;
+  display: flex; flex-direction: column; align-items: center; gap: 0;
+  pointer-events: none;
+}
+.donutcenter b { font-size: 17px; font-weight: 800; }
+.donutcenter span { font-size: 10.5px; }
+.donutcenter .muted:last-child { font-size: 10px; }
+
+.legend { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.legend__row { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.legend__name { flex: 1; }
+.legend__val { font-variant-numeric: tabular-nums; font-weight: 600; }
+.legend__pct { width: 34px; text-align: end; }
+
+.chartfoot { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-dim); margin-top: 6px; }
+.minilabel { font-size: 10px; }
+
+/* ------------------------------- التحليل -------------------------------- */
+
+.insight {
+  display: flex; gap: 8px; align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.insight__ic { flex: 0 0 auto; margin-top: 1px; color: var(--accent); }
+.insight--warn { border-color: color-mix(in srgb, var(--warn) 30%, var(--line)); background: color-mix(in srgb, var(--warn) 7%, var(--surface)); }
+.insight--warn .insight__ic { color: var(--warn); }
+.insight--good { border-color: color-mix(in srgb, var(--in) 26%, var(--line)); }
+.insight--good .insight__ic { color: var(--in); }
+
+.warnline { display: flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--warn); margin-top: 8px; }
+
+/* -------------------------------- المحافظ -------------------------------- */
+
+.walletcard {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  width: 100%;
+}
+.walletcard__ic {
+  width: 40px; height: 40px; border-radius: 13px;
+  display: grid; place-items: center;
+  background: color-mix(in srgb, var(--c) 16%, transparent);
+  color: var(--c);
+  flex: 0 0 auto;
+}
+.walletcard__main { flex: 1; display: flex; flex-direction: column; }
+.walletcard__name { font-size: 13.5px; font-weight: 700; }
+.walletcard__meta { font-size: 11px; color: var(--text-mute); }
+.walletcard__amt { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.walletcard__amt small { font-size: 10px; color: var(--text-dim); margin-inline-start: 3px; }
+
+.colorpick { display: flex; gap: 8px; flex-wrap: wrap; }
+.colorpick__btn { width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent; }
+.colorpick__btn.is-active { border-color: var(--text); box-shadow: 0 0 0 2px var(--surface) inset; }
+
+.iconpick { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.iconpick__btn {
+  aspect-ratio: 1;
+  display: grid; place-items: center;
+  border-radius: 11px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--text-dim);
+}
+.iconpick__btn.is-active { border-color: var(--accent); color: var(--accent); }
+
+/* -------------------------------- الأهداف -------------------------------- */
+
+.goalcard {
+  border-radius: var(--radius);
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.goalcard__head { display: flex; align-items: center; gap: 10px; }
+.goalcard__ic {
+  width: 38px; height: 38px; border-radius: 12px; flex: 0 0 auto;
+  display: grid; place-items: center;
+  background: color-mix(in srgb, var(--c) 16%, transparent);
+  color: var(--c);
+}
+.goalcard__title { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.goalcard__title b { font-size: 14px; }
+.goalcard__title span { font-size: 11px; }
+.goalcard__nums { display: flex; justify-content: space-between; font-size: 12px; }
+.goalcard__nums b { font-variant-numeric: tabular-nums; }
+.goalcard__hint { font-size: 11.5px; color: var(--text-dim); display: flex; align-items: center; gap: 4px; }
+
+/* -------------------------------- الديون --------------------------------- */
+
+.debtcard {
+  border-radius: var(--radius);
+  padding: 13px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.debtcard.is-settled { opacity: .6; }
+.debtcard__head { display: flex; align-items: center; gap: 10px; }
+.debtcard__ic {
+  width: 34px; height: 34px; border-radius: 11px; flex: 0 0 auto;
+  display: grid; place-items: center;
+  background: var(--surface-2);
+}
+.debtcard__ic.is-in { color: var(--in); }
+.debtcard__ic.is-out { color: var(--out); }
+.debtcard__title { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.debtcard__title b { font-size: 13.5px; }
+.debtcard__title span { font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; }
+.debtcard__amt { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.debtcard__actions { display: flex; align-items: center; gap: 8px; }
+
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.badge--good { background: color-mix(in srgb, var(--in) 16%, transparent); color: var(--in); }
+.badge--warn { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); }
+.badge--muted { background: var(--surface-2); color: var(--text-dim); }
