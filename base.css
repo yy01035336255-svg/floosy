@@ -1,0 +1,110 @@
+/* فلوسي — base.css: المتغيرات، الثيمين، التايبوغرافي، الأدوات */
+/* ============================================================================
+   فلوسي — نظام التصميم (app.css)
+   عربي RTL · موبايل أولًا (360 بكسل) · أرقام لاتينية
+   ========================================================================== */
+
+/* ------------------------------- المتغيرات ------------------------------- */
+
+:root {
+  --bg: #070d18;
+  --bg-soft: #0b1322;
+  --surface: #101a2b;
+  --surface-2: #16223a;
+  --surface-3: #1d2b47;
+  --line: #22304d;
+  --text: #eaf1ff;
+  --text-dim: #93a4c4;
+  --text-mute: #6b7d9e;
+  --accent: #34d399;
+  --accent-2: #22d3ee;
+  --accent-ink: #052e22;
+  --in: #34d399;
+  --out: #fb7185;
+  --move: #60a5fa;
+  --warn: #fbbf24;
+  --danger: #f43f5e;
+  --radius: 20px;
+  --radius-sm: 14px;
+  --shadow: 0 10px 30px -18px rgba(0, 0, 0, .9);
+  --topbar-h: 58px;
+  --tabbar-h: 62px;
+  --font: "Segoe UI", system-ui, -apple-system, "Noto Kufi Arabic", "Cairo", "Tahoma", sans-serif;
+}
+
+html[data-theme="light"] {
+  --bg: #f4f7fc;
+  --bg-soft: #eaf0f9;
+  --surface: #ffffff;
+  --surface-2: #f2f6fd;
+  --surface-3: #e5ecf7;
+  --line: #dde5f1;
+  --text: #0d1729;
+  --text-dim: #5b6c88;
+  --text-mute: #8494ae;
+  --accent: #0ea472;
+  --accent-2: #0891b2;
+  --accent-ink: #ffffff;
+  --in: #0f9d63;
+  --out: #e11d48;
+  --move: #2563eb;
+  --warn: #b45309;
+  --danger: #dc2626;
+  --shadow: 0 10px 24px -18px rgba(16, 33, 60, .5);
+}
+
+/* --------------------------------- أساسيات ------------------------------- */
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior-y: none;
+}
+
+body {
+  min-height: 100dvh;
+  background-image:
+    radial-gradient(1100px 520px at 100% -10%, rgba(52, 211, 153, .10), transparent 60%),
+    radial-gradient(900px 480px at -10% 8%, rgba(96, 165, 250, .10), transparent 60%);
+  background-attachment: fixed;
+}
+
+h1, h2, h3, p, ul, ol { margin: 0; }
+h1 { font-size: 20px; font-weight: 800; }
+h2 { font-size: 15px; font-weight: 700; }
+h3 { font-size: 14px; font-weight: 700; }
+ul, ol { padding-inline-start: 18px; }
+
+button {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: start;
+}
+
+input, select, textarea { font-family: inherit; font-size: 16px; color: inherit; }
+
+.muted { color: var(--text-dim); }
+.small { font-size: 12px; }
+.is-in { color: var(--in); }
+.is-out { color: var(--out); }
+.is-move { color: var(--move); }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-inline-end: 6px; }
+
+/* أرقام لاتينية دائمًا */
+.num, .hero__amount, .safe__num, .bignum, .row__amount, .budget__nums b, .kpi b {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
