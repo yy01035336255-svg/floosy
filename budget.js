@@ -5,6 +5,7 @@
 import {
   app, esc, fmtMoney, monthKeyNow, monthKeyShift, periodTotals, safeToSpend,
   periodDaysLeft, periodDaysPassed, categoryTotals, toMinor, save, emit, fmtMonthAr,
+  monthSummary, carryOver, monthKeyOf, todayISO,
 } from './store.js';
 import { icon, toast, openSheet } from './dom.js';
 import { monthSwitcher } from './parts.js';
@@ -87,6 +88,8 @@ export default {
           </div>`).join('')}
       </section>` : ''}
 
+      <button class="btn btn--ghost btn--block" data-act="closeMonth">${icon('check', 'ico', 18)} إغلاق الشهر — ملخص وترحيل المتبقي</button>
+
       <section class="note-card">
         <b>قاعدة عملية</b>
         <p class="muted">ميزانية الشهر من غير سقف يومي بتتنسى. الرقم اليومي هو اللي بتقرر بيه كل يوم: لو صرفت أقل النهاردة، النهاردة كسبان.</p>
@@ -95,6 +98,44 @@ export default {
   },
 
   actions: {
+    closeMonth() {
+      const month = app.ui.month || monthKeyNow();
+      const s = monthSummary(month);
+      const wallets = app.db.wallets.filter((w) => !w.archived);
+      const remaining = s.remaining;
+      openSheet({
+        title: `ملخص ${fmtMonthAr(month)}`,
+        body: `<div class="closegrid">
+            <div><span class="muted">دخل</span><b class="is-in">${fmtMoney(s.income)}</b></div>
+            <div><span class="muted">مصروف</span><b class="is-out">${fmtMoney(s.expense)}</b></div>
+            <div><span class="muted">الصافي</span><b class="${s.net >= 0 ? 'is-in' : 'is-out'}">${fmtMoney(s.net, { sign: true })}</b></div>
+            <div><span class="muted">متوسط اليوم</span><b>${fmtMoney(s.avgPerDay)}</b></div>
+            <div><span class="muted">أيام فيها تسجيل</span><b>${s.activeDays} / ${s.days}</b></div>
+            <div><span class="muted">المقارنة بالشهر اللي فات</span><b class="${s.vsPrev > 0 ? 'is-out' : 'is-in'}">${s.vsPrev > 0 ? '+' : ''}${s.vsPrev}%</b></div>
+          </div>
+          ${s.topCat ? `<p class="muted" style="margin:12px 0 0">أكبر بند: <b>${esc(s.topCat.name)}</b> — ${fmtMoney(s.topCat.amountMinor)} ج.م (${Math.round(s.topCat.share * 100)}%).</p>` : ''}
+          ${s.budget > 0 ? `<p class="muted" style="margin:6px 0 0">${remaining > 0 ? `فاضل من الميزانية <b>${fmtMoney(remaining)}</b> ج.م. تحب ترحّله لمحفظة؟` : `تعديت الميزانية بـ <b>${fmtMoney(Math.abs(remaining))}</b> ج.م.`}</p>` : ''}
+          ${remaining > 0 ? `
+          <label class="field__label" style="margin-top:14px">المحفظة اللي هيستقبل المتبقي</label>
+          <div class="chips">${wallets.map((w, i) => `<button class="chip ${i === 0 ? 'is-active' : ''}" data-cw="${w.id}" style="--chip:${w.color}">${esc(w.name)}</button>`).join('')}</div>` : ''}`,
+        actions: `<button class="btn btn--ghost" data-close="1">تمام</button>
+          ${remaining > 0 ? '<button class="btn btn--primary" id="carryBtn">رحّل المتبقي</button>' : ''}`,
+        onMount(el, close) {
+          let chosen = (wallets[0] || {}).id || '';
+          el.querySelectorAll('[data-cw]').forEach((b) => b.onclick = () => {
+            chosen = b.dataset.cw;
+            el.querySelectorAll('[data-cw]').forEach((x) => x.classList.toggle('is-active', x === b));
+          });
+          const btn = el.querySelector('#carryBtn');
+          if (btn) btn.onclick = () => {
+            carryOver(month, remaining, chosen);
+            close();
+            toast('اترحّل المتبقي كدخل في المحفظة.', 'good');
+            rerender();
+          };
+        },
+      });
+    },
     shiftMonth(el) {
       const dir = Number(el.dataset.dir || 1);
       const next = monthKeyShift(app.ui.month, dir);
