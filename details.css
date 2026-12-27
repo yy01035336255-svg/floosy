@@ -485,3 +485,10 @@ body.hide-amounts .goalcard__nums b {
 .closegrid span { font-size: 10.5px; }
 .closegrid b { font-size: 15px; font-variant-numeric: tabular-nums; }
 .chip--scope { margin-inline-start: auto; }
+
+/* ------------------------- مغلّفات التصنيفات (env) ------------------------ */
+.envform { display: flex; flex-direction: column; gap: 8px; }
+.envrow { display: flex; align-items: center; gap: 8px; }
+.envrow .prow__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.envrow__spent { font-size: 11.5px; flex: 0 0 auto; }
+.envrow__input { width: 92px; flex: 0 0 auto; text-align: center; padding: 9px 8px; }
