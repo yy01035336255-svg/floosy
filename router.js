@@ -17,8 +17,9 @@ import settings from './settings.js';
 import roadmap from './roadmap.js';
 import goals from './goals.js';
 import debts from './debts.js';
+import recurring from './recurring.js';
 
-export const SCREENS = { home, add, history, accounts, budget, reports, learn, settings, roadmap, goals, debts };
+export const SCREENS = { home, add, history, accounts, budget, reports, learn, settings, roadmap, goals, debts, recurring };
 
 const TABS = [
   { name: 'home', label: 'الرئيسية', icon: 'home', route: 'home' },
@@ -73,7 +74,7 @@ export function current() { return currentRoute; }
 export function rerender() { render(true); }
 
 function activeTab(name) {
-  if (['goals', 'debts', 'wallets', 'accounts', 'budget', 'roadmap'].includes(name)) return 'more';
+  if (['goals', 'debts', 'wallets', 'accounts', 'budget', 'roadmap', 'recurring'].includes(name)) return 'more';
   if (name === 'settings') return 'more';
   return name;
 }
