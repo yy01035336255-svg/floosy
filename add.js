@@ -11,6 +11,32 @@ import { catChip } from './parts.js';
 
 let form = null;
 
+/** كلمات مفتاحية → تصنيف: بيسهّل التصنيف من غير ما تختار بإيدك */
+const CAT_WORDS = [
+  { cat: 'أكل وشرب', words: ['أكل', 'اكل', 'فطار', 'غدا', 'غداء', 'عشا', 'عشاء', 'كشري', 'ساندوتش', 'سندوتش', 'قهوة', 'قهوه', 'شاي', 'بقالة', 'بقاله', 'سوبر ماركت', 'سوبرماركت', 'مطعم', 'بيتزا', 'فراخ', 'لحمة', 'عصير', 'مياه', 'كولا'] },
+  { cat: 'مواصلات', words: ['ميكروباص', 'ميكروبص', 'أتوبيس', 'اتوبيس', 'تاكسي', 'تاكسى', 'أوبر', 'اوبر', 'كريم', 'بنزين', 'سولار', 'مترو', 'توك توك', 'تكتك', 'مشوار', 'مشاوير', 'مواصلات'] },
+  { cat: 'هدايا', words: ['هدية', 'هديه', 'عيد ميلاد', 'سبوع', 'خطوبة', 'فرح'] },
+  { cat: 'موبايل ونت', words: ['باقة نت', 'باقه نت', 'انترنت', 'إنترنت', 'شحن رصيد', 'رصيد', 'فودافون', 'موبايل', 'خط جديد', 'باقة', 'باقه'] },
+  { cat: 'دروس وكتب', words: ['كتاب', 'كتب', 'كورس', 'درس', 'دروس', 'مذكرة', 'مذكره', 'محاضرة', 'محاضره', 'سكشن', 'امتحان'] },
+  { cat: 'برمجة وأدوات', words: ['برمجة', 'برمجه', 'اشتراك أداة', 'جيت هب', 'جيثب', 'دومين', 'استضافة', 'سيرفر', 'كوبايلوت', 'شات جي بي تي', 'chatgpt', 'api', 'أداة', 'اداة'] },
+  { cat: 'خروجات', words: ['خروجة', 'خروجه', 'خروجات', 'سهرة', 'سهره', 'سينما', 'فيلم', 'قعدة', 'قعده', 'كافيه', 'كوفي', 'مول', 'لعب'] },
+  { cat: 'لبس', words: ['تيشيرت', 'بنطلون', 'جزمه', 'جزمة', 'حزام', 'هدوم', 'لبس', 'قميص', 'كوتشي', 'شوز'] },
+  { cat: 'صحة', words: ['دوا', 'دواء', 'صيدلية', 'صيدليه', 'دكتور', 'طبيب', 'تحليل', 'أشعة', 'اشعة', 'علاج', 'برد', 'صداع'] },
+  { cat: 'البيت', words: ['بيت', 'البيت', 'كهربا', 'غاز', 'إيجار', 'ايجار', 'صيانة', 'صيانه', 'منظفات'] },
+  ];
+
+function suggestCategory(text, kind = 'expense') {
+  const t = String(text || '').toLowerCase();
+  if (!t) return '';
+  const pool = app.db.categories.filter((c) => c.kind === kind);
+  for (const group of CAT_WORDS) {
+    if (!group.words.some((w) => t.includes(w.toLowerCase()))) continue;
+    const hit = pool.find((c) => c.name === group.cat);
+    if (hit) return hit.id;
+  }
+  return '';
+}
+
 function blank(kind = 'expense') {
   const wallets = app.db.wallets.filter((w) => !w.archived);
   return {
@@ -179,6 +205,7 @@ export default {
     },
     pickCat(el) {
       form.categoryId = el.dataset.value;
+      form.catTouched = true;
       rerender();
     },
     pickWallet(el) {
@@ -256,7 +283,19 @@ export default {
 
   mount(root) {
     const note = root.querySelector('#fNote');
-    if (note) note.addEventListener('input', () => { form.note = note.value; });
+    if (note) {
+      note.addEventListener('input', () => { form.note = note.value; });
+      note.addEventListener('change', () => {
+        form.note = note.value;
+        if (form.catTouched || form.editing || form.kind === 'transfer') return;
+        const guess = suggestCategory(form.note, 'expense');
+        if (!guess || guess === form.categoryId) return;
+        form.categoryId = guess;
+        const cat = app.db.categories.find((c) => c.id === guess);
+        rerender();
+        if (cat) toast('اخترت «' + cat.name + '» من الملاحظة، غيّرها لو مش صح.', 'good');
+      });
+    }
     const btn = root.querySelector('#saveBtn');
     if (btn) btn.disabled = !(toMinor(form.amountRaw || 0) > 0);
   },
