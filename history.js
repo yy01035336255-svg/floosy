@@ -6,10 +6,10 @@ import {
   app, esc, fmtMoney, fmtMonthAr, monthKeyNow, monthKeyShift, txnsInPeriod,
   periodTotals, categoryById, walletById, searchAll, fmtDateSmart,
 } from './store.js';
-import { icon } from './dom.js';
+import { icon, openSheet, closeAllSheets } from './dom.js';
 import { groupedTxns, monthSwitcher } from './parts.js';
 
-const state = { kind: 'all', q: '', searchOpen: false, allTime: false };
+const state = { kind: 'all', q: '', searchOpen: false, allTime: false, wallet: '', cat: '' };
 
 export default {
   title: 'الحركات',
@@ -20,6 +20,8 @@ export default {
     const tot = periodTotals(month);
 
     if (state.kind !== 'all') list = list.filter((t) => t.kind === state.kind);
+    if (state.wallet) list = list.filter((t) => t.walletId === state.wallet || t.toWalletId === state.wallet);
+    if (state.cat) list = list.filter((t) => t.categoryId === state.cat);
     if (state.allTime && state.q.trim()) {
       list = searchAll(state.q, 200).filter((t) => state.kind === 'all' || t.kind === state.kind);
     } else if (state.q.trim()) {
@@ -57,6 +59,12 @@ export default {
         <button class="chip chip--scope ${state.allTime ? 'is-active' : ''}" data-act="toggleScope">${state.allTime ? 'كل الفترات' : 'الشهر ده'}</button>
       </div>
 
+      <div class="chips chips--filter">
+        <button class="chip ${state.wallet ? 'is-active' : ''}" data-act="fWallet">${state.wallet ? esc((walletById(state.wallet) || {}).name || 'محفظة') : 'كل المحافظ'}</button>
+        <button class="chip ${state.cat ? 'is-active' : ''}" data-act="fCat">${state.cat ? esc((categoryById(state.cat) || {}).name || 'تصنيف') : 'كل التصنيفات'}</button>
+        ${state.wallet || state.cat ? `<button class="chip chip--clear" data-act="clearFilters">مسح الفلاتر</button>` : ''}
+      </div>
+
       <div class="sumstrip">
         <div><span>دخل</span><b class="is-in">${fmtMoney(tot.income, { force: 'pos' })}</b></div>
         <div><span>مصروف</span><b class="is-out">${fmtMoney(tot.expense, { force: 'neg' })}</b></div>
@@ -82,6 +90,42 @@ export default {
     },
     setKind(el) {
       state.kind = el.dataset.value;
+      rerender();
+    },
+    fWallet() {
+      const wallets = app.db.wallets.filter((w) => !w.archived);
+      openSheet({
+        title: 'فلتر بالمحفظة',
+        body: `<div class="chips chips--wrap">
+          <button class="chip ${!state.wallet ? 'is-active' : ''}" data-act="setWallet" data-value="">كل المحافظ</button>
+          ${wallets.map((w) => `<button class="chip ${state.wallet === w.id ? 'is-active' : ''}" data-act="setWallet" data-value="${w.id}">${esc(w.name)}</button>`).join('')}
+        </div>`,
+      });
+    },
+    fCat() {
+      const cats = app.db.categories;
+      openSheet({
+        title: 'فلتر بالتصنيف',
+        body: `<div class="chips chips--wrap">
+          <button class="chip ${!state.cat ? 'is-active' : ''}" data-act="setCat" data-value="">كل التصنيفات</button>
+          ${cats.map((c) => `<button class="chip ${state.cat === c.id ? 'is-active' : ''}" data-act="setCat" data-value="${c.id}">${esc(c.name)}</button>`).join('')}
+        </div>`,
+      });
+    },
+    setWallet(el) {
+      state.wallet = el.dataset.value || '';
+      closeAllSheets();
+      rerender();
+    },
+    setCat(el) {
+      state.cat = el.dataset.value || '';
+      closeAllSheets();
+      rerender();
+    },
+    clearFilters() {
+      state.wallet = '';
+      state.cat = '';
+      state.kind = 'all';
       rerender();
     },
     shiftMonth(el) {
