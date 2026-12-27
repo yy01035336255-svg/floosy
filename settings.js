@@ -34,7 +34,7 @@ export default {
         <button class="gridlink" data-go="goals"><span>${icon('piggy', 'ico', 20)}</span>الأهداف</button>
         <button class="gridlink" data-go="debts"><span>${icon('users', 'ico', 20)}</span>الديون</button>
         <button class="gridlink" data-go="learn"><span>${icon('book', 'ico', 20)}</span>المكتبة</button>
-        <button class="gridlink" data-go="roadmap"><span>${icon('sparkles', 'ico', 20)}</span>خريطة التطوير</button>
+        <button class="gridlink" data-go="recurring"><span>${icon('clock', 'ico', 20)}</span>المتكررة</button>
       </div>
 
       <section class="card">
@@ -52,6 +52,14 @@ export default {
           <button class="btn btn--ghost btn--sm" data-act="toggleTheme">${p.theme === 'light' ? 'فاتح' : 'غامق'}</button>
         </div>
         <div class="setrow">
+          <div><b>تذكير يومي</b><span class="muted">ينبهك لو اليوم خلص من غير تسجيل</span></div>
+          <button class="switch ${s.reminderEnabled ? 'is-on' : ''}" data-act="toggleReminder" role="switch" aria-checked="${!!s.reminderEnabled}"><span></span></button>
+        </div>
+        <div class="setrow">
+          <div><b>وقت التذكير</b><span class="muted">${esc(s.reminderTime || '21:00')}</span></div>
+          <button class="btn btn--ghost btn--sm" data-act="editReminderTime">تعديل</button>
+        </div>
+        <div class="setrow">
           <div><b>إخفاء المبالغ</b><span class="muted">يخفي الأرقام عن أعين المتطفلين</span></div>
           <button class="switch ${s.hideAmounts ? 'is-on' : ''}" data-act="toggleHide" role="switch" aria-checked="${!!s.hideAmounts}"><span></span></button>
         </div>
@@ -67,6 +75,10 @@ export default {
         <div class="btnrow" style="margin-top:8px">
           <button class="btn btn--ghost btn--sm" data-act="exportCsv">تصدير CSV (للإكسل)</button>
         </div>
+        <div class="setrow" style="margin-top:6px">
+          <div><b>تصدير تلقائي كل أسبوع</b><span class="muted">بينزّل نسخة أول ما تفتح التطبيق بعد أسبوع</span></div>
+          <button class="switch ${s.autoBackup ? 'is-on' : ''}" data-act="toggleAutoBackup" role="switch" aria-checked="${!!s.autoBackup}"><span></span></button>
+        </div>
         <p class="muted small" style="margin:10px 0 0">${lastBackup ? `آخر نسخة: ${lastBackup.toLocaleDateString('en-GB')} ${lastBackup.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : 'لسه مفيش نسخة احتياطية.'}</p>
       </section>
 
@@ -78,7 +90,7 @@ export default {
         </div>
         <div class="setrow">
           <div><b>النسخة</b><span class="muted">فلوسي ${esc(VERSION)}</span></div>
-          <button class="btn btn--ghost btn--sm" data-go="roadmap">التفاصيل</button>
+          <button class="btn btn--ghost btn--sm" data-go="roadmap">خريطة التطوير</button>
         </div>
         <div class="setrow">
           <div><b>حذف كل البيانات</b><span class="muted">رجوع لصفر — مش ممكن التراجع</span></div>
@@ -96,6 +108,56 @@ export default {
   },
 
   actions: {
+    async toggleReminder() {
+      const s = app.db.settings;
+      if (!s.reminderEnabled) {
+        if (!('Notification' in window)) { toast('المتصفح ده مش بيدعم التنبيهات.', 'warn'); return; }
+        let perm = Notification.permission;
+        if (perm === 'default') perm = await Notification.requestPermission();
+        if (perm !== 'granted') {
+          toast('لازم تسمح بالتنبيهات من إعدادات المتصفح.', 'warn');
+          return;
+        }
+        s.reminderEnabled = true;
+        toast('التذكير اليومي اتفعّل.', 'good');
+      } else {
+        s.reminderEnabled = false;
+        toast('التذكير اتقفل.', 'info');
+      }
+      emit('settings:reminder');
+      rerender();
+    },
+
+    editReminderTime() {
+      const cur = app.db.settings.reminderTime || '21:00';
+      openSheet({
+        title: 'وقت التذكير',
+        body: `<div class="calcgrid">
+            <label class="calcfield"><span>الساعة (0-23)</span><input class="input input--num" id="rh" type="number" min="0" max="23" value="${cur.split(':')[0]}"></label>
+            <label class="calcfield"><span>الدقيقة</span><input class="input input--num" id="rm" type="number" min="0" max="59" value="${cur.split(':')[1]}"></label>
+          </div>
+          <p class="muted" style="margin:10px 0 0">التنبيه بيظهر لو اليوم خلص ومفيش أي حركة مسجّلة.</p>`,
+        actions: `<button class="btn btn--ghost" data-close="1">إلغاء</button><button class="btn btn--primary" id="rtSave">حفظ</button>`,
+        onMount(el, close) {
+          el.querySelector('#rtSave').onclick = () => {
+            const h = Math.max(0, Math.min(23, Number(el.querySelector('#rh').value) || 21));
+            const m = Math.max(0, Math.min(59, Number(el.querySelector('#rm').value) || 0));
+            app.db.settings.reminderTime = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+            emit('settings:reminder-time');
+            close();
+            rerender();
+          };
+        },
+      });
+    },
+
+    toggleAutoBackup() {
+      app.db.settings.autoBackup = !app.db.settings.autoBackup;
+      emit('settings:autobackup');
+      toast(app.db.settings.autoBackup ? 'التصدير التلقائي اتفعّل.' : 'اتقفل.', 'good');
+      rerender();
+    },
+
     editName() {
       openSheet({
         title: 'اسمك',
