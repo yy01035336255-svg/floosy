@@ -4,7 +4,7 @@
    أي ملف جديد لازم يتضاف في PRECACHE، وأي تعديل لازم يرفع CACHE_VERSION.
    ========================================================================== */
 
-const CACHE_VERSION = 'floosy-v1.0.0';
+const CACHE_VERSION = 'floosy-v1.1.0';
 const PRECACHE = [
   './',
   './index.html',
@@ -31,6 +31,7 @@ const PRECACHE = [
   './seed.js',
   './settings.js',
   './store.js',
+  './recurring.js',
   './icon.svg',
   './icon-192.png',
   './icon-512.png',
@@ -49,6 +50,19 @@ self.addEventListener('activate', (event) => {
     caches.keys()
       .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_VERSION).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = (event.notification.data && event.notification.data.url) || './#/add?kind=expense';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const c of list) {
+        if (c.url.includes('/floosy/') && 'focus' in c) return c.focus();
+      }
+      return self.clients.openWindow(target);
+    })
   );
 });
 
