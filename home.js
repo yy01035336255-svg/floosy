@@ -86,7 +86,7 @@ export default {
 
       <div class="quickpicks">
         <span class="quickpicks__label">إضافة بضغطة واحدة</span>
-        <div class="chips">
+        <div class="chips chips--wrap">
           ${picks.map((p, i) => `<button class="chip chip--quick" data-act="quickAdd" data-idx="${i}">
             <b>${fmtMoney(p.amountMinor)}</b> ${esc(categoryById(p.categoryId)?.name || 'مصروف')}
           </button>`).join('')}
