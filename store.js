@@ -596,6 +596,32 @@ export function addCategory(c) {
   return cat;
 }
 
+export function updateCategory(id, patch) {
+  const c = app.db.categories.find((x) => x.id === id);
+  if (!c) return null;
+  if (patch && typeof patch.name === 'string') c.name = patch.name.trim().slice(0, 40) || c.name;
+  if (patch && patch.color) c.color = patch.color;
+  if (patch && patch.icon) c.icon = patch.icon;
+  emit('cat:update');
+  return c;
+}
+
+export function categoryTxnCount(id) {
+  return app.db.txns.filter((t) => t.categoryId === id).length;
+}
+
+/** حذف تصنيف: لو فيه حركات، بتتنقل لتصنيف تاني بدل ما تضيع */
+export function deleteCategory(id, moveToId = '') {
+  const c = app.db.categories.find((x) => x.id === id);
+  if (!c) return false;
+  if (moveToId) {
+    app.db.txns.forEach((t) => { if (t.categoryId === id) t.categoryId = moveToId; });
+  }
+  app.db.categories = app.db.categories.filter((x) => x.id !== id);
+  emit('cat:delete');
+  return true;
+}
+
 export function addGoal(g) {
   const goal = {
     id: uid('g'),
