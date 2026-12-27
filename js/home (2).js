@@ -1,0 +1,168 @@
+/* ============================================================================
+   فلوسي — الشاشة الرئيسية
+   ========================================================================== */
+
+import {
+  app, esc, fmtMoney, fmtMonthAr, monthKeyNow, monthKeyShift, totalBalance,
+  periodTotals, safeToSpend, recentTxns, streakDays, budgetRemaining, dayTotals,
+  todayISO, pct, walletById,
+} from './store.js';
+import { icon, toast } from './dom.js';
+import { txnList, sectionHead, monthSwitcher, bigNumber } from './parts.js';
+import { tipOfDay } from './content.js';
+
+function greeting(name) {
+  const h = new Date().getHours();
+  const part = h < 5 ? 'لسه صاحي؟' : h < 12 ? 'صباح الفل' : h < 18 ? 'نهارك زي الفل' : 'مساء الفل';
+  return name ? `${part} يا ${name}` : part;
+}
+
+function dayOfYear() {
+  const d = new Date();
+  const start = new Date(d.getFullYear(), 0, 0);
+  return Math.floor((d - start) / 86400000);
+}
+
+export default {
+  title: 'الرئيسية',
+  hideTabbar: false,
+
+  render() {
+    const db = app.db;
+    const month = app.ui.month || monthKeyNow();
+    const isNow = month === monthKeyNow();
+    const tot = periodTotals(month);
+    const balance = totalBalance();
+    const safe = safeToSpend(month);
+    const recent = recentTxns(5);
+    const streak = streakDays();
+    const name = db.profile.name || '';
+    const tip = tipOfDay(dayOfYear() + 1);
+
+    const spentPct = safe.budget > 0 ? pct(safe.spent, safe.budget) : 0;
+    const todayPct = safe.perDay > 0 ? pct(safe.todaySpent, safe.perDay) : 0;
+
+    return `
+    <div class="screen">
+      <p class="greet">${esc(greeting(name))}</p>
+      ${monthSwitcher(month)}
+
+      <section class="hero">
+        <div class="hero__label">الفلوس المتاحة دلوقتي</div>
+        <div class="hero__amount">${bigNumber(balance)}</div>
+        <div class="hero__wallets">${db.wallets.filter((w) => !w.archived).length} محافظ · ${db.txns.length} حركة مسجّلة</div>
+        <div class="hero__split">
+          <div class="hero__cell">
+            <span>دخل ${esc(fmtMonthAr(month, false))}</span>
+            <b class="is-in">${fmtMoney(tot.income, { force: 'pos' })}</b>
+          </div>
+          <div class="hero__cell">
+            <span>مصروف ${esc(fmtMonthAr(month, false))}</span>
+            <b class="is-out">${fmtMoney(tot.expense, { force: 'neg' })}</b>
+          </div>
+        </div>
+      </section>
+
+      <div class="quick">
+        <button class="quick__btn quick__btn--out" data-go="add" data-kind="expense">
+          <span class="quick__ic">${icon('down', 'ico', 20)}</span>
+          <span>مصروف</span>
+        </button>
+        <button class="quick__btn quick__btn--in" data-go="add" data-kind="income">
+          <span class="quick__ic">${icon('up', 'ico', 20)}</span>
+          <span>دخل</span>
+        </button>
+        <button class="quick__btn quick__btn--move" data-go="add" data-kind="transfer">
+          <span class="quick__ic">${icon('swap', 'ico', 20)}</span>
+          <span>تحويل</span>
+        </button>
+      </div>
+
+      ${safe.hasBudget ? `
+      <section class="card card--safe">
+        <div class="card__head">
+          <h2>آمن للصرف النهاردة</h2>
+          <button class="linkbtn" data-go="budget">تعديل الميزانية</button>
+        </div>
+        <div class="safe__row">
+          <div class="safe__num">${fmtMoney(safe.todayLeft)}<span class="safe__cur">ج.م</span></div>
+          <div class="safe__days">فاضل <b>${safe.daysLeft}</b> يوم<br>في الشهر</div>
+        </div>
+        <div class="bar bar--lg"><span style="width:${todayPct}%;background:${safe.over ? 'var(--danger)' : 'var(--accent)'}"></span></div>
+        <p class="safe__meta">صرفت النهاردة <b>${fmtMoney(safe.todaySpent)}</b> من سقف <b>${fmtMoney(safe.perDay)}</b> ج.م${safe.over ? ' — تعديت السقف، خفّف بكرة' : ''}</p>
+
+        <div class="split-line"></div>
+
+        <div class="prow">
+          <div class="prow__top"><span>ميزانية الشهر</span><span class="muted">${fmtMoney(safe.spent)} / ${fmtMoney(safe.budget)}</span></div>
+          <div class="bar"><span style="width:${spentPct}%;background:${spentPct > 90 ? 'var(--danger)' : spentPct > 70 ? 'var(--warn)' : 'var(--accent)'}"></span></div>
+        </div>
+      </section>` : `
+      <section class="card card--cta">
+        <div class="cta__ic">${icon('target', 'ico', 22)}</div>
+        <div class="cta__body">
+          <h2>حدّد ميزانية الشهر</h2>
+          <p class="muted">لما تحدد رقم، التطبيق يحسبلك سقف يومي ويقولك «آمن للصرف» كل يوم.</p>
+        </div>
+        <button class="btn btn--primary btn--sm" data-go="budget">يلا</button>
+      </section>`}
+
+      ${streak > 1 ? `<div class="streak">${icon('flame', 'ico', 16)} <b>${streak}</b> يوم متتابع بتسجّل. كمّل!</div>` : ''}
+
+      <section class="card card--tip">
+        <div class="tip__ic">${icon('bulb', 'ico', 18)}</div>
+        <div>
+          <span class="tip__label">نصيحة النهاردة</span>
+          <p>${esc(tip)}</p>
+        </div>
+      </section>
+
+      <section class="sec">
+        ${sectionHead('آخر الحركات', `<button class="linkbtn" data-go="history">الكل ${icon('left', 'ico', 14)}</button>`)}
+        ${recent.length ? txnList(recent) : `
+          <div class="empty empty--sm">
+            <div class="empty__icon">${icon('sparkles', 'ico', 24)}</div>
+            <h3>لسه مفيش حركات</h3>
+            <p class="muted">أول حركة بتسجّلها هي أول خطوة. اضغط «مصروف» وسجّل اللي صرفته النهاردة.</p>
+            <button class="btn btn--primary btn--sm" data-go="add" data-kind="expense">سجّل أول مصروف</button>
+          </div>`}
+      </section>
+
+      <section class="sec">
+        ${sectionHead('تعلّم في دقيقة', `<button class="linkbtn" data-go="learn">المكتبة ${icon('left', 'ico', 14)}</button>`)}
+        <button class="learncard" data-go="learn">
+          <span class="learncard__ic">${icon('book', 'ico', 20)}</span>
+          <span class="learncard__body">
+            <b>16 مقال قصير عن الفلوس</b>
+            <span class="muted">ميزانية، توفير، ديون، أمان المحافظ — كله أوفلاين</span>
+          </span>
+          ${icon('left', 'ico', 18)}
+        </button>
+      </section>
+
+      <p class="footnote">فلوسي ${esc('v1.0.0')} · بياناتك محفوظة على جهازك بس</p>
+    </div>`;
+  },
+
+  actions: {
+    shiftMonth(el) {
+      const dir = Number(el.dataset.dir || 1);
+      let next = monthKeyShift(app.ui.month, dir);
+      if (next > monthKeyNow()) { toast('مش هنقدر نتقدّم عن الشهر الحالي.', 'info'); return; }
+      app.ui.month = next;
+      window.dispatchEvent(new CustomEvent('floosy:rerender'));
+    },
+  },
+
+  mount(root, params) {
+    // زر «مصروف / دخل / تحويل» بيبعت data-kind — نمرّره للموجّه
+    root.querySelectorAll('[data-go="add"]').forEach((b) => {
+      b.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const kind = b.dataset.kind || 'expense';
+        location.hash = `#/add?kind=${kind}`;
+      }, { capture: true });
+    });
+  },
+};
