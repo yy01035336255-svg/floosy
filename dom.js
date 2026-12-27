@@ -160,8 +160,8 @@ export function numpadHTML() {
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'del'];
   return `<div class="numpad" role="group" aria-label="لوحة الأرقام">
     ${keys.map((k) => k === 'del'
-      ? `<button class="numpad__key numpad__key--del" data-np="del" aria-label="مسح">⌫</button>`
-      : `<button class="numpad__key" data-np="${k}">${k}</button>`).join('')}
+      ? `<button class="numpad__key numpad__key--del" data-act="np" data-np="del" aria-label="مسح">${icon('left', 'ico', 20)}</button>`
+      : `<button class="numpad__key" data-act="np" data-np="${k}">${k}</button>`).join('')}
   </div>`;
 }
 
