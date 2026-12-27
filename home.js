@@ -11,6 +11,7 @@ import {
 import { icon, toast } from './dom.js';
 import { txnList, sectionHead, monthSwitcher, bigNumber } from './parts.js';
 import { tipOfDay } from './content.js';
+import { VERSION } from './roadmap-data.js';
 
 function greeting(name) {
   const h = new Date().getHours();
@@ -172,7 +173,7 @@ export default {
         </button>
       </section>
 
-      <p class="footnote">فلوسي ${esc('v1.0.0')} · بياناتك محفوظة على جهازك بس</p>
+      <p class="footnote">فلوسي ${esc(VERSION)} · بياناتك محفوظة على جهازك بس</p>
     </div>`;
   },
 
