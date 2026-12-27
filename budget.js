@@ -22,6 +22,11 @@ export default {
     const passed = periodDaysPassed(month);
     const left = periodDaysLeft(month);
     const cats = categoryTotals(month, 'expense');
+    const spentByCat = new Map(cats.map((c) => [c.id, c.amountMinor]));
+    const envCats = app.db.categories.filter((c) => c.kind === 'expense' && Number(c.budgetMinor) > 0);
+    const envTotal = envCats.reduce((a, c) => a + c.budgetMinor, 0);
+    const envSpent = envCats.reduce((a, c) => a + (spentByCat.get(c.id) || 0), 0);
+    const envOver = envCats.filter((c) => (spentByCat.get(c.id) || 0) >= c.budgetMinor * 0.8);
 
     return `
     <div class="screen">
@@ -61,6 +66,32 @@ export default {
           ? 'التلقائي = (الفاضل من الميزانية ÷ الأيام الفاضلة). بيقل لو صرفت كتير، وبيزيد لو وفّرت.'
           : `الرقم الثابت: ${fmtMoney(app.db.settings.dailyLimitMinor)} ج.م في اليوم.`}</p>
       </section>` : ''}
+
+
+      <section class="card">
+        <div class="card__head"><h2>مغلّفات التصنيفات</h2>
+          <button class="linkbtn" data-act="editEnvelopes">${envCats.length ? 'تعديل' : 'حدّد'}</button></div>
+        ${envCats.length ? `
+          <p class="muted" style="margin:0 0 10px">إجمالي المغلّفات ${fmtMoney(envTotal)} ج.م · اتصرف ${fmtMoney(envSpent)} ج.م</p>
+          ${envCats.map((c) => {
+            const spent = spentByCat.get(c.id) || 0;
+            const pctEnv = Math.min(100, Math.round((spent / c.budgetMinor) * 100));
+            const over = spent > c.budgetMinor;
+            const near = !over && spent >= c.budgetMinor * 0.8;
+            return `<div class="prow">
+              <div class="prow__top">
+                <span class="prow__label"><i class="dot" style="background:${c.color}"></i>${esc(c.name)}</span>
+                <span class="muted">${fmtMoney(spent)} / ${fmtMoney(c.budgetMinor)}${over ? ' · تعديت' : near ? ' · قرب يخلص' : ''}</span>
+              </div>
+              <div class="bar"><span style="width:${pctEnv}%;background:${over ? 'var(--danger)' : near ? 'var(--warn)' : c.color}"></span></div>
+            </div>`;
+          }).join('')}
+          ${envOver.length ? `<p class="warnline">${icon('alert', 'ico', 16)} ${envOver.length === 1 ? `مغلّف «${esc(envOver[0].name)}» وصل ${Math.round(((spentByCat.get(envOver[0].id) || 0) / envOver[0].budgetMinor) * 100)}% من حده.` : `${envOver.length} مغلّفات وصلوا 80% أو أكتر.`}</p>` : ''}
+        ` : `
+          <p class="muted" style="margin:6px 0 12px">حدّد مبلغ شهري لكل بند (أكل، مواصلات، خروجات…) والتطبيق ينبهك قبل ما يخلص.</p>
+          <button class="btn btn--primary btn--sm" data-act="editEnvelopes">حدّد مغلّفات</button>
+        `}
+      </section>
 
       <section class="card">
         <div class="card__head"><h2>قالب تقسيم سريع</h2></div>
@@ -144,6 +175,34 @@ export default {
       rerender();
     },
 
+    editEnvelopes() {
+      const cats = app.db.categories.filter((c) => c.kind === 'expense');
+      const month = app.ui.month || monthKeyNow();
+      const spentMap = new Map(categoryTotals(month, 'expense').map((c) => [c.id, c.amountMinor]));
+      openSheet({
+        title: 'مغلّفات التصنيفات',
+        body: `<p class="muted" style="margin:0 0 12px">حدّد مبلغ شهري لكل بند. سيب الخانة فاضية لو مش عايز مغلّف.</p>
+          <div class="envform">${cats.map((c) => `<div class="envrow">
+            <span class="prow__label"><i class="dot" style="background:${c.color}"></i>${esc(c.name)}</span>
+            <span class="muted envrow__spent">${fmtMoney(spentMap.get(c.id) || 0)}</span>
+            <input class="input input--num envrow__input" id="env_${c.id}" type="number" inputmode="decimal" step="1" placeholder="0" value="${c.budgetMinor ? c.budgetMinor / 100 : ''}">
+          </div>`).join('')}</div>`,
+        actions: `<button class="btn btn--ghost" data-close="1">إلغاء</button><button class="btn btn--primary" id="envSave">حفظ</button>`,
+        onMount(el, close) {
+          el.querySelector('#envSave').onclick = () => {
+            cats.forEach((c) => {
+              const inp = el.querySelector('#env_' + c.id);
+              const v = inp && inp.value ? toMinor(inp.value) : 0;
+              c.budgetMinor = v > 0 ? v : 0;
+            });
+            emit('envelopes:set');
+            close();
+            toast('اتحفظت المغلّفات.', 'good');
+            rerender();
+          };
+        },
+      });
+    },
     editBudget() {
       const cur = app.db.settings.budgetMinor;
       openSheet({
