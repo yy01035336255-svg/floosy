@@ -5,9 +5,9 @@
 import {
   app, esc, fmtMoney, fmtMonthAr, monthKeyNow, monthKeyShift, periodTotals,
   categoryTotals, dailySeries, monthlySeries, insights, totalBalance, walletBalance,
-  pct,
+  pct, monthSummary,
 } from './store.js';
-import { icon } from './dom.js';
+import { icon, openSheet, toast } from './dom.js';
 import { monthSwitcher } from './parts.js';
 import { donut, bars, sparkline } from './charts.js';
 
@@ -40,6 +40,8 @@ export default {
     return `
     <div class="screen">
       ${monthSwitcher(month)}
+
+      <button class="btn btn--ghost btn--block btn--sm" data-act="summaryImage">${icon('download', 'ico', 16)} ملخص الشهر كصورة — ابعتها لأي حد</button>
 
       <section class="card card--chart">
         <div class="card__head"><h2>فلوس ${esc(fmtMonthAr(month, false))} راحت فين</h2></div>
@@ -128,6 +130,118 @@ export default {
   },
 
   actions: {
+    summaryImage() {
+      const money = (v) => fmtMoney(v).replace(/[\u2066-\u2069]/g, '');
+      const month = app.ui.month || monthKeyNow();
+      const s = monthSummary(month);
+      const scale = 2;
+      const W = 360 * scale, H = 520 * scale;
+      const cv = document.createElement('canvas');
+      cv.width = W; cv.height = H;
+      const ctx = cv.getContext('2d');
+      ctx.scale(scale, scale);
+      ctx.direction = 'rtl';
+      ctx.textAlign = 'right';
+      const F = (w, sz) => w + ' ' + sz + 'px "Segoe UI", Tahoma, "Noto Kufi Arabic", Arial, sans-serif';
+
+      const g = ctx.createLinearGradient(0, 0, 360, 520);
+      g.addColorStop(0, '#0a1322');
+      g.addColorStop(1, '#0e1c2f');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 360, 520);
+
+      const glow = ctx.createRadialGradient(300, 40, 10, 300, 40, 220);
+      glow.addColorStop(0, 'rgba(45,212,191,0.30)');
+      glow.addColorStop(1, 'rgba(45,212,191,0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, 360, 520);
+
+      ctx.fillStyle = '#2dd4bf';
+      ctx.font = F('bold', 13);
+      ctx.fillText('فلوسي', 328, 40);
+      ctx.fillStyle = '#e7eef7';
+      ctx.font = F('bold', 20);
+      ctx.fillText('ملخص ' + fmtMonthAr(month), 328, 68);
+      ctx.fillStyle = '#8ea3bb';
+      ctx.font = F('normal', 11.5);
+      ctx.fillText('دفتر مصاريفي · بيانات من جهازي', 328, 88);
+
+      const net = s.income - s.expense;
+      ctx.fillStyle = 'rgba(255,255,255,0.05)';
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(20, 106, 320, 92, 18); else ctx.rect(20, 106, 320, 92);
+      ctx.fill();
+      ctx.fillStyle = '#8ea3bb';
+      ctx.font = F('normal', 11.5);
+      ctx.fillText('الصافي', 328, 130);
+      ctx.fillStyle = net >= 0 ? '#34d399' : '#fb7185';
+      ctx.font = F('bold', 30);
+      ctx.fillText((net >= 0 ? '+' : '-') + money(Math.abs(net)) + ' ج.م', 328, 166);
+      if (s.budget > 0) {
+        ctx.fillStyle = '#8ea3bb';
+        ctx.font = F('normal', 11);
+        ctx.fillText(s.remaining >= 0 ? 'فاضل من الميزانية ' + money(s.remaining) + ' ج.م' : 'تعديت الميزانية بـ ' + money(Math.abs(s.remaining)) + ' ج.م', 328, 186);
+      }
+
+      const rows = [
+        ['دخل الشهر', money(s.income), '#34d399'],
+        ['مصروف الشهر', '-' + money(s.expense), '#fb7185'],
+        ['أكبر بند', s.topCat ? s.topCat.name + ' · ' + money(s.topCat.amountMinor) : '—', '#e7eef7'],
+        ['نسبة التوفير', (s.income > 0 ? Math.round(((s.income - s.expense) / s.income) * 100) : 0) + '%', '#e7eef7'],
+        ['متوسط اليوم', money(s.avgPerDay) + ' ج.م', '#e7eef7'],
+        ['أيام فيها تسجيل', s.activeDays + ' من ' + s.days, '#e7eef7'],
+      ];
+      let y = 228;
+      rows.forEach(([label, val, color], i) => {
+        if (i % 2 === 0) {
+          ctx.fillStyle = 'rgba(255,255,255,0.035)';
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(16, y - 16, 328, 34, 10); else ctx.rect(16, y - 16, 328, 34);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#9db0c7';
+        ctx.font = F('normal', 12.5);
+        ctx.textAlign = 'right';
+        ctx.fillText(label, 328, y + 6);
+        ctx.fillStyle = color;
+        ctx.font = F('bold', 13.5);
+        ctx.textAlign = 'left';
+        ctx.fillText(val, 32, y + 6);
+        ctx.textAlign = 'right';
+        y += 38;
+      });
+
+      ctx.fillStyle = '#64798f';
+      ctx.font = F('normal', 10.5);
+      ctx.textAlign = 'center';
+      ctx.fillText('فلوسي · كل حاجة على جهازك، مفيش سيرفر ولا حساب', 180, 500);
+
+      const fileName = 'floosy-' + month + '.png';
+      const done = (blob, url) => {
+        openSheet({
+          title: 'ملخص ' + fmtMonthAr(month),
+          body: '<img src="' + url + '" alt="ملخص الشهر" style="width:100%;border-radius:16px;display:block">' +
+            '<p class="muted" style="margin:10px 0 0">تقدر تنزلها أو تبعتها واتساب.</p>',
+          actions: '<button class="btn btn--ghost" data-close="1">تمام</button><button class="btn btn--primary" id="dlImg">تنزيل الصورة</button>',
+          onMount(el, close) {
+            el.querySelector('#dlImg').onclick = () => {
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = fileName;
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+              toast('اتنزّلت الصورة.', 'good');
+            };
+          },
+        });
+      };
+      if (cv.toBlob) {
+        cv.toBlob((blob) => done(blob, URL.createObjectURL(blob)), 'image/png');
+      } else {
+        done(null, cv.toDataURL('image/png'));
+      }
+    },
     shiftMonth(el) {
       const dir = Number(el.dataset.dir || 1);
       const next = monthKeyShift(app.ui.month, dir);
