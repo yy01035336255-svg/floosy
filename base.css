@@ -104,9 +104,7 @@ input, select, textarea { font-family: inherit; font-size: 16px; color: inherit;
 
 .muted { color: var(--text-dim); }
 .small { font-size: 12px; }
-.is-in { color: var(--in); }
-.is-out { color: var(--out); }
-.is-move { color: var(--move); }
+.is-in, .is-out, .is-move { color: var(--text); }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-inline-end: 6px; }
 
 /* أرقام لاتينية دائمًا */
