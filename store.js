@@ -6,7 +6,7 @@
    ========================================================================== */
 
 const DB_KEY = 'floosy.db.v1';
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 /* ------------------------------- حالة التطبيق ---------------------------- */
 
@@ -16,7 +16,7 @@ export const app = {
     route: 'home',
     params: {},
     month: null,          // 'YYYY-MM' للشهر المعروض
-    theme: 'dark',
+    theme: 'light',
     scroll: {},
     hideAmounts: false,
   },
@@ -193,7 +193,7 @@ function defaultDb() {
     profile: {
       name: '',
       currency: 'EGP',
-      theme: 'dark',
+      theme: 'light',
       monthStartDay: 1,
       onboarded: false,
       createdAt: new Date().toISOString(),
@@ -243,12 +243,24 @@ export function load() {
   db = migrate(db);
   app.db = normalize(db);
   app.ui.month = monthKeyNow();
-  app.ui.theme = app.db.profile.theme || 'dark';
+  app.ui.theme = app.db.profile.theme || 'light';
   app.db.meta.openedCount = (app.db.meta.openedCount || 0) + 1;
   app.db.meta.lastOpenAt = new Date().toISOString();
   save();
   return app.db;
 }
+
+/**
+ * ألوان النسخ القديمة (كان فيها أخضر) — بتتحوّل لأقرب لون في لوحة التطبيق
+ * الحالية. الألوان المخصّصة اللي المستخدم اختارها بنفسه مش بتتغيّر.
+ */
+const LEGACY_COLOR_MAP = {
+  '#34d399': '#0b5cad', '#4ade80': '#db2777', '#22c55e': '#0b5cad', '#10b981': '#0369a1',
+  '#6ee7b7': '#0369a1', '#a3e635': '#6d28d9', '#22d3ee': '#0369a1', '#2dd4bf': '#0369a1',
+  '#facc15': '#a35a00', '#fbbf24': '#a35a00', '#f97316': '#d9480f', '#f87171': '#c92a3f',
+  '#fb7185': '#c92a3f', '#38bdf8': '#0b5cad', '#60a5fa': '#0b5cad', '#a78bfa': '#6d28d9',
+  '#c084fc': '#9d174d', '#f472b6': '#db2777', '#94a3b8': '#475569',
+};
 
 /** ترحيل تدريجي: كل إصدار جديد يضيف خطوة هنا بدون فقدان بيانات المستخدم */
 function migrate(db) {
@@ -261,6 +273,16 @@ function migrate(db) {
     for (const k of ['wallets', 'categories', 'txns', 'goals', 'debts', 'recurring']) {
       if (!Array.isArray(db[k])) db[k] = [];
     }
+  }
+  if (v < 2) {
+    for (const key of ['categories', 'wallets', 'goals']) {
+      for (const item of db[key] || []) {
+        if (item && item.color && LEGACY_COLOR_MAP[String(item.color).toLowerCase()]) {
+          item.color = LEGACY_COLOR_MAP[String(item.color).toLowerCase()];
+        }
+      }
+    }
+    db.schema = 2;
   }
   return db;
 }
@@ -301,6 +323,20 @@ export function save(immediate = false) {
   if (immediate) { clearTimeout(saveTimer); write(); return; }
   clearTimeout(saveTimer);
   saveTimer = setTimeout(write, 120);
+}
+
+/** يقرأ آخر نسخة من التخزين — بتُستدعى لما تاب تاني يعدّل البيانات */
+export function reloadFromStorage() {
+  let raw = null;
+  try { raw = localStorage.getItem(DB_KEY); } catch (e) { return false; }
+  if (!raw) return false;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return false;
+    app.db = normalize(migrate(parsed));
+    app.ui.theme = app.db.profile.theme || 'light';
+    return true;
+  } catch (e) { return false; }
 }
 
 export function subscribe(fn) {
@@ -443,8 +479,10 @@ export function budgetRemaining(monthKey = app.ui.month) {
 /** كم تقدر تصرف في اليوم الباقي من الشهر */
 export function safeToSpend(monthKey = app.ui.month) {
   const { budget, spent, remaining } = budgetRemaining(monthKey);
-  const daysLeft = Math.max(1, periodDaysLeft(monthKey));
-  const auto = remaining > 0 ? Math.floor(remaining / daysLeft) : 0;
+  const startDay = app.db.profile.monthStartDay || 1;
+  const daysLeft = Math.max(1, periodDaysLeft(monthKey, startDay));
+  // السقف اليومي بيتقرب لجنيه كامل — أرقام بكسر القرش مش مفيدة في قرار يومي
+  const auto = remaining > 0 ? Math.floor(remaining / daysLeft / 100) * 100 : 0;
   const fixed = app.db.settings.autoDailyLimit ? 0 : app.db.settings.dailyLimitMinor;
   const perDay = fixed > 0 ? Math.min(fixed, auto > 0 ? auto : fixed) : auto;
   const todaySpent = dayTotals(todayISO()).expense;
@@ -501,7 +539,7 @@ export function insights(monthKey = app.ui.month) {
         : `مصروفك قل ${p}% عن الشهر اللي فات. كمّل كده.`,
     });
   }
-  const passed = Math.max(1, periodDaysPassed(monthKey));
+  const passed = Math.max(1, periodDaysPassed(monthKey, app.db.profile.monthStartDay || 1));
   const avgDay = Math.round(t.expense / passed);
   const daily = dailySeries(monthKey).filter((d) => d.expense > 0);
   if (daily.length >= 3) {
@@ -586,7 +624,7 @@ export function addCategory(c) {
     name: (c.name || 'تصنيف').trim().slice(0, 40),
     kind: c.kind || 'expense',
     icon: c.icon || 'tag',
-    color: c.color || '#a78bfa',
+    color: c.color || '#6d28d9',
     budgetMinor: Math.round(Number(c.budgetMinor) || 0),
     archived: false,
     createdAt: new Date().toISOString(),
@@ -630,7 +668,7 @@ export function addGoal(g) {
     savedMinor: 0,
     deadline: g.deadline || '',
     icon: g.icon || 'target',
-    color: g.color || '#34d399',
+    color: g.color || '#0b5cad',
     contributions: [],
     createdAt: new Date().toISOString(),
   };
@@ -729,6 +767,9 @@ export function importJSON(text, mode = 'merge') {
     for (const t of data.txns || []) {
       const key = `${t.date}|${t.amountMinor}|${t.walletId}|${t.kind}|${t.note || ''}`;
       if (existing.has(t.id) || byKey.has(key)) continue;
+      t.amountMinor = Math.round(Number(t.amountMinor) || 0);
+      if (!t.kind) t.kind = 'expense';
+      if (!t.date) t.date = todayISO();
       app.db.txns.push(t);
       byKey.add(key);
     }
@@ -849,8 +890,10 @@ export function monthSummary(monthKey) {
   const cats = categoryTotals(monthKey, 'expense');
   const safe = safeToSpend(monthKey);
   const prev = periodTotals(monthKeyShift(monthKey, -1));
-  const days = periodRange(monthKey).days;
-  const activeDays = new Set(app.db.txns.filter((t) => monthKeyOf(t.date) === monthKey).map((t) => t.date)).size;
+  const startDay = app.db.profile.monthStartDay || 1;
+  const range = periodRange(monthKey, startDay);
+  const days = range.days;
+  const activeDays = new Set(app.db.txns.filter((t) => t.date >= range.start && t.date <= range.end).map((t) => t.date)).size;
   return {
     ...tot,
     topCat: cats[0] || null,
@@ -858,7 +901,7 @@ export function monthSummary(monthKey) {
     remaining: safe.remaining,
     days,
     activeDays,
-    avgPerDay: Math.round(tot.expense / Math.max(1, days)),
+    avgPerDay: Math.round(tot.expense / Math.max(1, days) / 100) * 100,
     vsPrev: prev.expense ? Math.round(((tot.expense - prev.expense) / prev.expense) * 100) : 0,
   };
 }
@@ -868,14 +911,18 @@ export function carryOver(monthKey, amountMinor, walletId) {
   if (!(amountMinor > 0)) return null;
   let cat = app.db.categories.find((c) => c.name === 'ترحيل متبقي' && c.kind === 'income');
   if (!cat) {
-    cat = addCategory({ name: 'ترحيل متبقي', kind: 'income', icon: 'swap', color: '#22d3ee' });
+    cat = addCategory({ name: 'ترحيل متبقي', kind: 'income', icon: 'swap', color: '#4338ca' });
   }
+  // المتبقي بيتسجّل في أول يوم من الفترة الجاية، مش النهاردة — عشان ميزانية
+  // الشهر اللي جاي تبدأ بيه وميزانية الشهر اللي فات تفضل صح.
+  const nextMonth = monthKeyShift(monthKey, 1);
+  const nextStart = periodRange(nextMonth, app.db.profile.monthStartDay || 1).start;
   const txn = addTxn({
     kind: 'income',
     amountMinor,
     walletId,
     categoryId: cat.id,
-    date: todayISO(),
+    date: nextStart > todayISO() ? nextStart : todayISO(),
     note: `متبقي ${fmtMonthAr(monthKey)}`,
     tags: ['rollover'],
   });
@@ -921,7 +968,13 @@ export function quickPicks(limit = 4) {
     cur.count++;
     map.set(key, cur);
   }
-  const picks = [...map.values()].sort((a, b) => b.count - a.count).slice(0, limit);
+  // شريحة واحدة لكل تصنيف — أكتر مبلغ بيتكرر فيه
+  const byCat = new Map();
+  for (const p of map.values()) {
+    const cur = byCat.get(p.categoryId);
+    if (!cur || p.count > cur.count) byCat.set(p.categoryId, p);
+  }
+  const picks = [...byCat.values()].sort((a, b) => b.count - a.count).slice(0, limit);
   if (picks.length) return picks;
   // بديل افتراضي لأول استخدام
   const cats = app.db.categories.filter((c) => c.kind === 'expense');

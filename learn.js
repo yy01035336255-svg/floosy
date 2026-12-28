@@ -38,7 +38,7 @@ export default {
           return `<button class="artcard" data-act="read" data-id="${a.id}">
             <span class="artcard__ic" style="--c:${t.color}">${icon(a.icon, 'ico', 19)}</span>
             <span class="artcard__body">
-              <span class="artcard__tag" style="color:${t.color}">${esc(t.label)} · ${a.minutes} دقايق</span>
+              <span class="artcard__tag"><i class="dot" style="background:${t.color}"></i>${esc(t.label)} · ${a.minutes} دقايق</span>
               <b>${esc(a.title)}</b>
               <span class="muted">${esc(a.summary)}</span>
             </span>
@@ -79,7 +79,7 @@ export default {
       </div>
       ${q.answers.map((a, i) => `<div class="quizreview ${a.ok ? 'is-ok' : 'is-bad'}">
         <b>${i + 1}. ${esc(QUIZ[i].q)}</b>
-        <p class="muted">إجابتك: ${esc(QUIZ[i].a[a.pick])}${a.ok ? ' ✓' : ` — الصح: ${esc(QUIZ[i].a[QUIZ[i].correct])}`}</p>
+        <p class="muted">إجابتك: ${esc(QUIZ[i].a[a.pick])}${a.ok ? ' ' + icon('check', 'ico', 15) : ` — الصح: ${esc(QUIZ[i].a[QUIZ[i].correct])}`}</p>
         <p class="muted small">${esc(QUIZ[i].why)}</p>
       </div>`).join('')}`;
     }

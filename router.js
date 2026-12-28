@@ -4,7 +4,7 @@
    ========================================================================== */
 
 import { app } from './store.js';
-import { icon, toast } from './dom.js';
+import { icon, toast, closeAllSheets } from './dom.js';
 
 import home from './home.js';
 import add from './add.js';
@@ -44,7 +44,9 @@ export function parseHash() {
   const params = {};
   if (qs) {
     for (const pair of qs.split('&')) {
-      const [k, v] = pair.split('=');
+      const at = pair.indexOf('=');
+      const k = at < 0 ? pair : pair.slice(0, at);
+      const v = at < 0 ? '' : pair.slice(at + 1);
       if (k) params[decodeURIComponent(k)] = decodeURIComponent(v || '');
     }
   }
@@ -82,7 +84,11 @@ function activeTab(name) {
 function render(keepScroll = false) {
   const { name, params } = parseHash();
   const screen = SCREENS[name] || SCREENS.home;
-  currentRoute = { name: SCREENS[name] ? name : 'home', params };
+  const nextRoute = { name: SCREENS[name] ? name : 'home', params };
+  // لما المسار يتغيّر، أي شيت مفتوح بيتقفل — عشان ما يفضلش معلّق فوق شاشة تانية
+  const routeKey = (r) => r.name + '?' + JSON.stringify(r.params);
+  if (routeKey(nextRoute) !== routeKey(currentRoute)) closeAllSheets();
+  currentRoute = nextRoute;
   screenActions = screen.actions || {};
   screenMount = screen.mount || null;
 

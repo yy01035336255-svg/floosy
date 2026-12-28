@@ -131,7 +131,8 @@ export default {
 
   actions: {
     summaryImage() {
-      const money = (v) => fmtMoney(v).replace(/[\u2066-\u2069]/g, '');
+      // من غير ما نشيل عزل الاتجاه: الأرقام تفضل LTR جوه سياق عربي
+      const money = (v) => fmtMoney(v);
       const month = app.ui.month || monthKeyNow();
       const s = monthSummary(month);
       const scale = 2;
@@ -143,63 +144,72 @@ export default {
       ctx.direction = 'rtl';
       ctx.textAlign = 'right';
       const F = (w, sz) => w + ' ' + sz + 'px "Segoe UI", Tahoma, "Noto Kufi Arabic", Arial, sans-serif';
+      const INK = '#221a00';
+      const TEXT = '#191307';
+      const DIM = '#6b5d3d';
+      const MUTE = '#877a58';
+      const LINE = '#f0e3bd';
+      const SOFT = '#fffaea';
 
-      const g = ctx.createLinearGradient(0, 0, 360, 520);
-      g.addColorStop(0, '#0a1322');
-      g.addColorStop(1, '#0e1c2f');
+      // ورق أبيض
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, 360, 520);
+
+      // شريط أصفر في الأعلى
+      const g = ctx.createLinearGradient(0, 0, 360, 120);
+      g.addColorStop(0, '#ffd83d');
+      g.addColorStop(1, '#ffb400');
       ctx.fillStyle = g;
-      ctx.fillRect(0, 0, 360, 520);
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(0, -24, 360, 128, 24); else ctx.rect(0, 0, 360, 104);
+      ctx.fill();
 
-      const glow = ctx.createRadialGradient(300, 40, 10, 300, 40, 220);
-      glow.addColorStop(0, 'rgba(45,212,191,0.30)');
-      glow.addColorStop(1, 'rgba(45,212,191,0)');
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, 360, 520);
-
-      ctx.fillStyle = '#2dd4bf';
+      ctx.fillStyle = INK;
       ctx.font = F('bold', 13);
-      ctx.fillText('فلوسي', 328, 40);
-      ctx.fillStyle = '#e7eef7';
-      ctx.font = F('bold', 20);
-      ctx.fillText('ملخص ' + fmtMonthAr(month), 328, 68);
-      ctx.fillStyle = '#8ea3bb';
+      ctx.fillText('فلوسي', 328, 34);
+      ctx.font = F('bold', 21);
+      ctx.fillText('ملخص ' + fmtMonthAr(month), 328, 64);
+      ctx.fillStyle = 'rgba(34,26,0,.72)';
       ctx.font = F('normal', 11.5);
-      ctx.fillText('دفتر مصاريفي · بيانات من جهازي', 328, 88);
+      ctx.fillText('دفتر مصاريفي · بيانات من جهازي', 328, 86);
 
       const net = s.income - s.expense;
-      ctx.fillStyle = 'rgba(255,255,255,0.05)';
+      ctx.fillStyle = SOFT;
+      ctx.strokeStyle = LINE;
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(20, 106, 320, 92, 18); else ctx.rect(20, 106, 320, 92);
+      if (ctx.roundRect) ctx.roundRect(20, 122, 320, 96, 18); else ctx.rect(20, 122, 320, 96);
       ctx.fill();
-      ctx.fillStyle = '#8ea3bb';
+      ctx.stroke();
+      ctx.fillStyle = DIM;
       ctx.font = F('normal', 11.5);
-      ctx.fillText('الصافي', 328, 130);
-      ctx.fillStyle = net >= 0 ? '#34d399' : '#fb7185';
+      ctx.fillText('الصافي', 328, 146);
+      ctx.fillStyle = net >= 0 ? '#0b5cad' : '#c92a3f';
       ctx.font = F('bold', 30);
-      ctx.fillText((net >= 0 ? '+' : '-') + money(Math.abs(net)) + ' ج.م', 328, 166);
+      ctx.fillText(fmtMoney(net, { sign: true }) + ' ج.م', 328, 182);
       if (s.budget > 0) {
-        ctx.fillStyle = '#8ea3bb';
+        ctx.fillStyle = DIM;
         ctx.font = F('normal', 11);
-        ctx.fillText(s.remaining >= 0 ? 'فاضل من الميزانية ' + money(s.remaining) + ' ج.م' : 'تعديت الميزانية بـ ' + money(Math.abs(s.remaining)) + ' ج.م', 328, 186);
+        ctx.fillText(s.remaining >= 0 ? 'فاضل من الميزانية ' + money(s.remaining) + ' ج.م' : 'تعديت الميزانية بـ ' + money(Math.abs(s.remaining)) + ' ج.م', 328, 202);
       }
 
       const rows = [
-        ['دخل الشهر', money(s.income), '#34d399'],
-        ['مصروف الشهر', '-' + money(s.expense), '#fb7185'],
-        ['أكبر بند', s.topCat ? s.topCat.name + ' · ' + money(s.topCat.amountMinor) : '—', '#e7eef7'],
-        ['نسبة التوفير', (s.income > 0 ? Math.round(((s.income - s.expense) / s.income) * 100) : 0) + '%', '#e7eef7'],
-        ['متوسط اليوم', money(s.avgPerDay) + ' ج.م', '#e7eef7'],
-        ['أيام فيها تسجيل', s.activeDays + ' من ' + s.days, '#e7eef7'],
+        ['دخل الشهر', money(s.income), '#0b5cad'],
+        ['مصروف الشهر', money(-s.expense), '#c92a3f'],
+        ['أكبر بند', s.topCat ? s.topCat.name + ' · ' + money(s.topCat.amountMinor) : '—', TEXT],
+        ['نسبة التوفير', (s.income > 0 ? Math.round(((s.income - s.expense) / s.income) * 100) : 0) + '%', TEXT],
+        ['متوسط اليوم', money(s.avgPerDay) + ' ج.م', TEXT],
+        ['أيام فيها تسجيل', s.activeDays + ' من ' + s.days, TEXT],
       ];
-      let y = 228;
+      let y = 246;
       rows.forEach(([label, val, color], i) => {
         if (i % 2 === 0) {
-          ctx.fillStyle = 'rgba(255,255,255,0.035)';
+          ctx.fillStyle = SOFT;
           ctx.beginPath();
           if (ctx.roundRect) ctx.roundRect(16, y - 16, 328, 34, 10); else ctx.rect(16, y - 16, 328, 34);
           ctx.fill();
         }
-        ctx.fillStyle = '#9db0c7';
+        ctx.fillStyle = DIM;
         ctx.font = F('normal', 12.5);
         ctx.textAlign = 'right';
         ctx.fillText(label, 328, y + 6);
@@ -211,7 +221,7 @@ export default {
         y += 38;
       });
 
-      ctx.fillStyle = '#64798f';
+      ctx.fillStyle = MUTE;
       ctx.font = F('normal', 10.5);
       ctx.textAlign = 'center';
       ctx.fillText('فلوسي · كل حاجة على جهازك، مفيش سيرفر ولا حساب', 180, 500);
@@ -223,7 +233,7 @@ export default {
           body: '<img src="' + url + '" alt="ملخص الشهر" style="width:100%;border-radius:16px;display:block">' +
             '<p class="muted" style="margin:10px 0 0">تقدر تنزلها أو تبعتها واتساب.</p>',
           actions: '<button class="btn btn--ghost" data-close="1">تمام</button><button class="btn btn--primary" id="dlImg">تنزيل الصورة</button>',
-          onMount(el, close) {
+          onMount(el) {
             el.querySelector('#dlImg').onclick = () => {
               const a = document.createElement('a');
               a.href = url;

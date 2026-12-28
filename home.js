@@ -32,7 +32,6 @@ export default {
   render() {
     const db = app.db;
     const month = app.ui.month || monthKeyNow();
-    const isNow = month === monthKeyNow();
     const tot = periodTotals(month);
     const balance = totalBalance();
     const safe = safeToSpend(month);
@@ -45,7 +44,7 @@ export default {
     const todayTxns = db.txns.filter((t) => t.date === todayISO());
     const dueCount = pendingRecurring().length;
 
-  const envSpent = new Map(categoryTotals(app.ui.month || monthKeyNow(), 'expense').map((c) => [c.id, c.amountMinor]));
+  const envSpent = new Map(categoryTotals(month, 'expense').map((c) => [c.id, c.amountMinor]));
   const envNear = (() => {
     let worst = null;
     for (const c of app.db.categories) {
@@ -222,15 +221,4 @@ export default {
     },
   },
 
-  mount(root, params) {
-    // زر «مصروف / دخل / تحويل» بيبعت data-kind — نمرّره للموجّه
-    root.querySelectorAll('[data-go="add"]').forEach((b) => {
-      b.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        const kind = b.dataset.kind || 'expense';
-        location.hash = `#/add?kind=${kind}`;
-      }, { capture: true });
-    });
-  },
 };

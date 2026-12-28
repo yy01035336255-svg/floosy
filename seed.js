@@ -4,29 +4,29 @@
    ========================================================================== */
 
 export const DEFAULT_WALLETS = [
-  { key: 'cash', name: 'كاش', type: 'cash', icon: 'cash', color: '#34d399', openingMinor: 0 },
-  { key: 'vodafone', name: 'فودافون كاش', type: 'phone', icon: 'phone', color: '#f87171', openingMinor: 0 },
-  { key: 'instapay', name: 'انستاباي', type: 'bank', icon: 'bank', color: '#60a5fa', openingMinor: 0 },
+  { key: 'cash', name: 'كاش', type: 'cash', icon: 'cash', color: '#c92a3f', openingMinor: 0 },
+  { key: 'vodafone', name: 'فودافون كاش', type: 'phone', icon: 'phone', color: '#d9480f', openingMinor: 0 },
+  { key: 'instapay', name: 'انستاباي', type: 'bank', icon: 'bank', color: '#0b5cad', openingMinor: 0 },
 ];
 
 export const DEFAULT_CATEGORIES = [
   // مصاريف
-  { key: 'food', name: 'أكل وشرب', kind: 'expense', icon: 'food', color: '#f97316' },
-  { key: 'transport', name: 'مواصلات', kind: 'expense', icon: 'bus', color: '#38bdf8' },
-  { key: 'phone', name: 'موبايل ونت', kind: 'expense', icon: 'net', color: '#a78bfa' },
-  { key: 'study', name: 'دروس وكتب', kind: 'expense', icon: 'book', color: '#facc15' },
-  { key: 'dev', name: 'برمجة وأدوات', kind: 'expense', icon: 'code', color: '#22d3ee' },
-  { key: 'out', name: 'خروجات', kind: 'expense', icon: 'coffee', color: '#fb7185' },
-  { key: 'clothes', name: 'لبس', kind: 'expense', icon: 'shirt', color: '#c084fc' },
-  { key: 'health', name: 'صحة', kind: 'expense', icon: 'health', color: '#4ade80' },
-  { key: 'home', name: 'البيت', kind: 'expense', icon: 'home2', color: '#94a3b8' },
-  { key: 'gift', name: 'هدايا', kind: 'expense', icon: 'gift', color: '#f472b6' },
+  { key: 'food', name: 'أكل وشرب', kind: 'expense', icon: 'food', color: '#d9480f' },
+  { key: 'transport', name: 'مواصلات', kind: 'expense', icon: 'bus', color: '#0b5cad' },
+  { key: 'phone', name: 'موبايل ونت', kind: 'expense', icon: 'net', color: '#6d28d9' },
+  { key: 'study', name: 'دروس وكتب', kind: 'expense', icon: 'book', color: '#a35a00' },
+  { key: 'dev', name: 'برمجة وأدوات', kind: 'expense', icon: 'code', color: '#4338ca' },
+  { key: 'out', name: 'خروجات', kind: 'expense', icon: 'coffee', color: '#c92a3f' },
+  { key: 'clothes', name: 'لبس', kind: 'expense', icon: 'shirt', color: '#9d174d' },
+  { key: 'health', name: 'صحة', kind: 'expense', icon: 'health', color: '#db2777' },
+  { key: 'home', name: 'البيت', kind: 'expense', icon: 'home2', color: '#475569' },
+  { key: 'gift', name: 'هدايا', kind: 'expense', icon: 'gift', color: '#b45309' },
   { key: 'other', name: 'أخرى', kind: 'expense', icon: 'dots', color: '#64748b' },
   // دخل
-  { key: 'allowance', name: 'مصروف', kind: 'income', icon: 'cash', color: '#34d399' },
-  { key: 'freelance', name: 'شغل حر', kind: 'income', icon: 'code', color: '#22d3ee' },
-  { key: 'giftin', name: 'هدية', kind: 'income', icon: 'gift', color: '#fbbf24' },
-  { key: 'extra', name: 'دخل إضافي', kind: 'income', icon: 'sparkles', color: '#a3e635' },
+  { key: 'allowance', name: 'مصروف', kind: 'income', icon: 'cash', color: '#0b5cad' },
+  { key: 'freelance', name: 'شغل حر', kind: 'income', icon: 'code', color: '#4338ca' },
+  { key: 'giftin', name: 'هدية', kind: 'income', icon: 'gift', color: '#a35a00' },
+  { key: 'extra', name: 'دخل إضافي', kind: 'income', icon: 'sparkles', color: '#6d28d9' },
 ];
 
 export const WALLET_TYPES = [
@@ -38,8 +38,8 @@ export const WALLET_TYPES = [
 ];
 
 export const CATEGORY_COLORS = [
-  '#f97316', '#38bdf8', '#a78bfa', '#facc15', '#22d3ee', '#fb7185',
-  '#c084fc', '#4ade80', '#94a3b8', '#f472b6', '#34d399', '#fbbf24',
+  '#d9480f', '#0b5cad', '#6d28d9', '#a35a00', '#c92a3f', '#db2777',
+  '#9d174d', '#475569', '#0369a1', '#b45309', '#4338ca', '#64748b',
 ];
 
 export const BUDGET_TEMPLATES = [

@@ -1,17 +1,17 @@
 /* فلوسي — screens.css: الشاشات والتفاصيل والرسوم والنوافذ */
 /* ------------------------------ شاشة الإضافة ----------------------------- */
 
-.screen--add { padding-bottom: 90px; }
+.screen--add { padding-bottom: 168px; }
 .amountbox {
-  border-radius: 20px;
-  padding: 16px;
+  border-radius: 18px;
+  padding: 12px 14px;
   text-align: center;
   background: var(--surface);
   border: 1px solid var(--line);
 }
 .amountbox__label { font-size: 11.5px; color: var(--text-dim); }
 .amountbox__value {
-  font-size: 38px; font-weight: 800; letter-spacing: -.5px;
+  font-size: 32px; font-weight: 800; letter-spacing: -.5px;
   font-variant-numeric: tabular-nums;
   margin-top: 2px;
 }
@@ -23,16 +23,16 @@
 .numpad {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 7px;
+  gap: 6px;
   margin-top: 2px;
   direction: ltr;
 }
 .numpad__key {
-  padding: 15px 0;
-  border-radius: 14px;
+  padding: 9px 0;
+  border-radius: 13px;
   background: var(--surface);
   border: 1px solid var(--line);
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 700;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -49,7 +49,8 @@
   padding: 10px 14px;
   display: flex;
   gap: 8px;
-  background: linear-gradient(to top, var(--bg) 70%, transparent);
+  background: var(--bg);
+  border-top: 1px solid var(--line);
   z-index: 32;
 }
 .savebar .btn--primary { flex: 1; }
@@ -119,7 +120,7 @@
   font-size: 12px;
   line-height: 1.6;
 }
-.insight__ic { flex: 0 0 auto; margin-top: 1px; color: var(--accent); }
+.insight__ic { flex: 0 0 auto; margin-top: 1px; color: var(--accent-text); }
 .insight--warn { border-color: color-mix(in srgb, var(--warn) 30%, var(--line)); background: color-mix(in srgb, var(--warn) 7%, var(--surface)); }
 .insight--warn .insight__ic { color: var(--warn); }
 .insight--good { border-color: color-mix(in srgb, var(--in) 26%, var(--line)); }
@@ -140,8 +141,8 @@
 .walletcard__ic {
   width: 40px; height: 40px; border-radius: 13px;
   display: grid; place-items: center;
-  background: color-mix(in srgb, var(--c) 16%, transparent);
-  color: var(--c);
+  background: color-mix(in srgb, var(--c) 14%, transparent);
+  color: color-mix(in srgb, var(--c) 74%, #1a1400);
   flex: 0 0 auto;
 }
 .walletcard__main { flex: 1; display: flex; flex-direction: column; }
@@ -163,7 +164,7 @@
   border: 1px solid var(--line);
   color: var(--text-dim);
 }
-.iconpick__btn.is-active { border-color: var(--accent); color: var(--accent); }
+.iconpick__btn.is-active { border-color: var(--accent-2); color: var(--accent-text); background: color-mix(in srgb, var(--accent) 22%, var(--surface-2)); }
 
 /* -------------------------------- الأهداف -------------------------------- */
 
@@ -178,8 +179,8 @@
 .goalcard__ic {
   width: 38px; height: 38px; border-radius: 12px; flex: 0 0 auto;
   display: grid; place-items: center;
-  background: color-mix(in srgb, var(--c) 16%, transparent);
-  color: var(--c);
+  background: color-mix(in srgb, var(--c) 14%, transparent);
+  color: color-mix(in srgb, var(--c) 74%, #1a1400);
 }
 .goalcard__title { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .goalcard__title b { font-size: 14px; }

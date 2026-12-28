@@ -50,6 +50,7 @@ const P = {
   info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z M12 11v5M12 8h.01',
   sparkles: 'M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6L12 3Z M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z',
   left: 'M15 6l-6 6 6 6',
+  back: 'M20.5 5.5H9L3 12l6 6.5h11.5a1 1 0 0 0 1-1v-11a1 1 0 0 0-1-1Z M17 9l-5 6M12 9l5 6',
   right: 'M9 6l6 6-6 6',
   flame: 'M12 22c4 0 6.5-2.7 6.5-6 0-4.5-4.5-6-4.5-11-3 1.5-4 4-4 6-1 0-2.5-1-2.5-3C5.5 10 5.5 12 5.5 16c0 3.3 2.5 6 6.5 6Z',
   clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z M12 7v5l3 2',
@@ -74,16 +75,24 @@ export const ICON_NAMES = Object.keys(P);
 /* ---------------------------------- تنبيه -------------------------------- */
 
 let toastTimer = null;
-export function toast(msg, tone = 'info') {
+export function toast(msg, tone = 'info', action = null) {
   const root = document.getElementById('toast-root');
   if (!root) return;
-  root.innerHTML = `<div class="toast toast--${tone}">${icon(tone === 'good' ? 'check' : tone === 'warn' ? 'alert' : 'info', 'ico', 18)}<span>${esc(msg)}</span></div>`;
-  requestAnimationFrame(() => root.firstElementChild.classList.add('is-in'));
+  const ic = tone === 'good' ? 'check' : tone === 'warn' ? 'alert' : 'info';
+  root.innerHTML = `<div class="toast toast--${tone}">${icon(ic, 'ico', 18)}<span>${esc(msg)}</span>${
+    action ? `<button class="toast__action" type="button">${esc(action.label || 'تمام')}</button>` : ''
+  }</div>`;
+  const box = root.firstElementChild;
+  if (action && action.onClick) {
+    const b = box.querySelector('.toast__action');
+    if (b) b.onclick = () => { clearTimeout(toastTimer); root.innerHTML = ''; action.onClick(); };
+  }
+  requestAnimationFrame(() => box.classList.add('is-in'));
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     const t = root.firstElementChild;
     if (t) { t.classList.remove('is-in'); setTimeout(() => { root.innerHTML = ''; }, 220); }
-  }, 2600);
+  }, action ? 7000 : 2600);
 }
 
 export function haptic(ms = 12) {
@@ -113,14 +122,34 @@ export function openSheet({ title = '', body = '', actions = '', onMount = null,
   root.appendChild(wrap);
   requestAnimationFrame(() => wrap.classList.add('is-open'));
   sheetStack.push(wrap);
+  document.body.classList.add('has-sheet');
 
   const close = () => {
     wrap.classList.remove('is-open');
-    setTimeout(() => { wrap.remove(); sheetStack = sheetStack.filter((s) => s !== wrap); }, 220);
+    setTimeout(() => {
+      wrap.remove();
+      sheetStack = sheetStack.filter((s) => s !== wrap);
+      if (!sheetStack.length) document.body.classList.remove('has-sheet');
+    }, 220);
   };
   wrap.addEventListener('click', (e) => {
     if (!dismissable) return;
     if (e.target === wrap || e.target.closest('[data-close]')) close();
+  });
+  // Esc يقفل آخر شيت — ويرجّع التركيز للي فتحه
+  const opener = document.activeElement;
+  const onKey = (e) => {
+    if (e.key === 'Escape' && sheetStack[sheetStack.length - 1] === wrap) {
+      e.preventDefault();
+      close();
+    }
+  };
+  document.addEventListener('keydown', onKey);
+  wrap.addEventListener('transitionend', () => {
+    if (!wrap.isConnected) {
+      document.removeEventListener('keydown', onKey);
+      if (opener && opener.focus) { try { opener.focus(); } catch (err) { /* لا شيء */ } }
+    }
   });
   if (onMount) onMount(wrap.firstElementChild, close);
   return { el: wrap.firstElementChild, close };
@@ -129,6 +158,7 @@ export function openSheet({ title = '', body = '', actions = '', onMount = null,
 export function closeAllSheets() {
   [...sheetStack].forEach((w) => w.remove());
   sheetStack = [];
+  document.body.classList.remove('has-sheet');
 }
 
 export function isSheetOpen() { return sheetStack.length > 0; }
@@ -160,7 +190,7 @@ export function numpadHTML() {
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'del'];
   return `<div class="numpad" role="group" aria-label="لوحة الأرقام">
     ${keys.map((k) => k === 'del'
-      ? `<button class="numpad__key numpad__key--del" data-act="np" data-np="del" aria-label="مسح">${icon('left', 'ico', 20)}</button>`
+      ? `<button class="numpad__key numpad__key--del" data-act="np" data-np="del" aria-label="مسح رقم">${icon('back', 'ico', 22)}</button>`
       : `<button class="numpad__key" data-act="np" data-np="${k}">${k}</button>`).join('')}
   </div>`;
 }

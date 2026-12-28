@@ -85,15 +85,17 @@ export default {
   },
 
   render(params) {
-    if (!form || (!form.editing && params.id !== form.id)) {
+    // مفتاح المسار: بيضمن إن فتح «دخل» بعد «مصروف» يبدأ فورم نضيف
+    const key = params.id ? 'id:' + params.id : 'kind:' + (params.kind || 'expense');
+    if (!form || form.__key !== key) {
       if (params.id) {
         const t = app.db.txns.find((x) => x.id === params.id);
         form = t ? fromTxn(t) : blank(params.kind || 'expense');
       } else {
         form = blank(params.kind || 'expense');
       }
+      form.__key = key;
     }
-    if (params.kind && !form.editing) form.kind = params.kind;
 
     const wallets = app.db.wallets.filter((w) => !w.archived);
     const cats = categoriesOf(form.kind === 'income' ? 'income' : 'expense');
@@ -122,8 +124,6 @@ export default {
         <div class="amountbox__value" id="amtDisplay">${amountText()}<span class="amountbox__cur">ج.م</span></div>
       </div>
 
-      ${numpadHTML()}
-
       ${!isTransfer ? `
       <div class="field">
         <label class="field__label">التصنيف</label>
@@ -142,6 +142,8 @@ export default {
           <div class="chips">${wallets.filter((w) => w.id !== form.walletId).map((w) => `<button class="chip ${w.id === form.toWalletId ? 'is-active' : ''}" data-act="pickTo" data-value="${w.id}" style="--chip:${w.color}">${esc(w.name)}</button>`).join('')}</div>
         </div>
       </div>`}
+
+      ${numpadHTML()}
 
       ${!isTransfer ? `
       <div class="field">
@@ -317,7 +319,7 @@ function rerender() {
 }
 
 export function openNewCategory(kind, cb) {
-  const colors = ['#f97316', '#38bdf8', '#a78bfa', '#facc15', '#22d3ee', '#fb7185', '#c084fc', '#4ade80'];
+  const colors = ['#d9480f', '#0b5cad', '#6d28d9', '#a35a00', '#c92a3f', '#db2777', '#0369a1', '#475569'];
   const icons = ['tag', 'food', 'bus', 'net', 'book', 'code', 'coffee', 'gift', 'health', 'shirt', 'home2', 'dots'];
   let picked = colors[0];
   let pickedIcon = icons[0];

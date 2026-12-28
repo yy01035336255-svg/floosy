@@ -5,12 +5,12 @@
    ========================================================================== */
 
 export const TAGS = [
-  { id: 'basics', label: 'أساسيات', color: '#38bdf8' },
-  { id: 'save', label: 'توفير', color: '#34d399' },
-  { id: 'debt', label: 'ديون', color: '#f87171' },
-  { id: 'safe', label: 'أمان', color: '#fbbf24' },
-  { id: 'student', label: 'طالب', color: '#a78bfa' },
-  { id: 'work', label: 'شغل', color: '#22d3ee' },
+  { id: 'basics', label: 'أساسيات', color: '#0b5cad' },
+  { id: 'save', label: 'توفير', color: '#0369a1' },
+  { id: 'debt', label: 'ديون', color: '#c92a3f' },
+  { id: 'safe', label: 'أمان', color: '#a35a00' },
+  { id: 'student', label: 'طالب', color: '#6d28d9' },
+  { id: 'work', label: 'شغل', color: '#4338ca' },
 ];
 
 export const ARTICLES = [

@@ -61,7 +61,7 @@ export default {
 export function openWalletSheet(wallet) {
   const isEdit = !!wallet;
   let type = wallet ? wallet.type : 'cash';
-  const colors = ['#34d399', '#f87171', '#60a5fa', '#fbbf24', '#a78bfa', '#f472b6', '#22d3ee', '#94a3b8'];
+  const colors = ['#c92a3f', '#d9480f', '#0b5cad', '#a35a00', '#6d28d9', '#db2777', '#0369a1', '#475569'];
   let color = wallet ? wallet.color : colors[0];
 
   openSheet({

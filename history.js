@@ -56,10 +56,10 @@ export default {
 
       <div class="chips chips--filter">
         ${chips.map((c) => `<button class="chip ${state.kind === c.v ? 'is-active' : ''}" data-act="setKind" data-value="${c.v}">${c.l}</button>`).join('')}
-        <button class="chip chip--scope ${state.allTime ? 'is-active' : ''}" data-act="toggleScope">${state.allTime ? 'كل الفترات' : 'الشهر ده'}</button>
       </div>
 
       <div class="chips chips--filter">
+        <button class="chip chip--scope ${state.allTime ? 'is-active' : ''}" data-act="toggleScope">${state.allTime ? 'كل الفترات' : 'الشهر ده'}</button>
         <button class="chip ${state.wallet ? 'is-active' : ''}" data-act="fWallet">${state.wallet ? esc((walletById(state.wallet) || {}).name || 'محفظة') : 'كل المحافظ'}</button>
         <button class="chip ${state.cat ? 'is-active' : ''}" data-act="fCat">${state.cat ? esc((categoryById(state.cat) || {}).name || 'تصنيف') : 'كل التصنيفات'}</button>
         ${state.wallet || state.cat ? `<button class="chip chip--clear" data-act="clearFilters">مسح الفلاتر</button>` : ''}

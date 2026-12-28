@@ -20,7 +20,7 @@ export default {
       <section class="hero hero--sm">
         <div class="hero__label">اتحوّش من الأهداف</div>
         <div class="hero__amount hero__amount--md">${fmtMoney(t.saved)}<span class="hero__cur">من ${fmtMoney(t.target)}</span></div>
-        <div class="bar bar--lg" style="margin-top:12px"><span style="width:${t.pct}%;background:var(--accent)"></span></div>
+        <div class="bar bar--lg" style="margin-top:12px"><span style="width:${t.pct}%"></span></div>
         <div class="hero__wallets">${goals.length} هدف · ${t.pct}% خلصت</div>
       </section>
 
@@ -29,7 +29,7 @@ export default {
         const left = Math.max(0, g.targetMinor - g.savedMinor);
         const days = g.deadline ? daysBetween(todayISO(), g.deadline) : 0;
         const weeks = Math.max(1, Math.ceil(days / 7));
-        const perWeek = days > 0 ? Math.ceil(left / weeks) : 0;
+        const perWeek = days > 0 ? Math.ceil(left / weeks / 100) * 100 : 0;
         return `<section class="goalcard">
           <div class="goalcard__head">
             <span class="goalcard__ic" style="--c:${g.color}">${icon(g.icon || 'target', 'ico', 20)}</span>
@@ -45,7 +45,7 @@ export default {
             <span><b>${fmtMoney(left)}</b> <small class="muted">فاضل</small></span>
             <span><b>${p}%</b> <small class="muted">خلص</small></span>
           </div>
-          ${days > 0 ? `<p class="goalcard__hint">${icon('bulb', 'ico', 14)} محتاج تحوّش <b>${fmtMoney(perWeek)}</b> ج.م في الأسبوع (${fmtMoney(Math.ceil(perWeek / 7))} في اليوم) عشان توصل في الوقت.</p>` : ''}
+          ${days > 0 ? `<p class="goalcard__hint">${icon('bulb', 'ico', 14)} محتاج تحوّش <b>${fmtMoney(perWeek)}</b> ج.م في الأسبوع (${fmtMoney(Math.ceil(perWeek / 7 / 100) * 100)} في اليوم) عشان توصل في الوقت.</p>` : ''}
           <button class="btn btn--primary btn--sm" data-act="addMoney" data-id="${g.id}">حوّش مبلغ</button>
         </section>`;
       }).join('') : `

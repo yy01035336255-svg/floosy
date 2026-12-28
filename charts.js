@@ -78,7 +78,7 @@ export function bars(canvas, points, opts = {}) {
   const n = points.length || 1;
   const gap = opts.gap != null ? opts.gap : Math.max(2, Math.min(8, w / n * 0.22));
   const bw = Math.max(2, (w - gap * (n - 1)) / n);
-  const color = opts.color || cssVar('--accent', '#34d399');
+  const color = opts.color || cssVar('--accent-2', '#ffb400');
   const dim = cssVar('--surface-3', '#1e293b');
 
   ctx.textAlign = 'center';
@@ -93,7 +93,7 @@ export function bars(canvas, points, opts = {}) {
     roundRect(ctx, x, padTop, bw, plotH, Math.min(6, bw / 2));
     ctx.fill();
     if (p.value > 0) {
-      ctx.fillStyle = p.color || (opts.highlight === i ? cssVar('--warn', '#fbbf24') : color);
+      ctx.fillStyle = p.color || (opts.highlight === i ? cssVar('--chart-hi', '#a06a00') : color);
       roundRect(ctx, x, y, bw, Math.max(3, bh), Math.min(6, bw / 2));
       ctx.fill();
     }
@@ -120,7 +120,7 @@ export function ring(canvas, ratio, opts = {}) {
   if (p > 0) {
     ctx.beginPath();
     ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.min(1, p) * Math.PI * 2);
-    ctx.strokeStyle = opts.color || cssVar('--accent', '#34d399');
+    ctx.strokeStyle = opts.color || cssVar('--accent-2', '#ffb400');
     ctx.lineWidth = lw;
     ctx.lineCap = 'round';
     ctx.stroke();
@@ -147,7 +147,7 @@ export function sparkline(canvas, values, opts = {}) {
     const y = yOf(v);
     if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
   });
-  ctx.strokeStyle = opts.color || cssVar('--accent', '#34d399');
+  ctx.strokeStyle = opts.color || cssVar('--accent-2', '#ffb400');
   ctx.lineWidth = 2;
   ctx.lineJoin = 'round';
   ctx.stroke();
@@ -155,7 +155,7 @@ export function sparkline(canvas, values, opts = {}) {
   ctx.lineTo(w, h);
   ctx.closePath();
   const grad = ctx.createLinearGradient(0, 0, 0, h);
-  grad.addColorStop(0, (opts.color || '#34d399') + '55');
+  grad.addColorStop(0, (opts.color || '#ffb400') + '55');
   grad.addColorStop(1, 'transparent');
   ctx.fillStyle = grad;
   ctx.fill();

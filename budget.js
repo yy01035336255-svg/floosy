@@ -19,8 +19,9 @@ export default {
     const s = safeToSpend(month);
     const tot = periodTotals(month);
     const spentPct = s.budget > 0 ? Math.min(100, Math.round((s.spent / s.budget) * 100)) : 0;
-    const passed = periodDaysPassed(month);
-    const left = periodDaysLeft(month);
+    const startDay = app.db.profile.monthStartDay || 1;
+    const passed = periodDaysPassed(month, startDay);
+    const left = periodDaysLeft(month, startDay);
     const cats = categoryTotals(month, 'expense');
     const spentByCat = new Map(cats.map((c) => [c.id, c.amountMinor]));
     const envCats = app.db.categories.filter((c) => c.kind === 'expense' && Number(c.budgetMinor) > 0);

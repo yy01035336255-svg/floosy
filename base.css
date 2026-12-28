@@ -1,56 +1,61 @@
 /* فلوسي — base.css: المتغيرات، الثيمين، التايبوغرافي، الأدوات */
 /* ============================================================================
-   فلوسي — نظام التصميم (app.css)
-   عربي RTL · موبايل أولًا (360 بكسل) · أرقام لاتينية
+   فلوسي — نظام التصميم
+   عربي RTL · موبايل أولًا (360 بكسل) · أرقام لاتينية · أبيض وأصفر
    ========================================================================== */
 
 /* ------------------------------- المتغيرات ------------------------------- */
 
 :root {
-  --bg: #070d18;
-  --bg-soft: #0b1322;
-  --surface: #101a2b;
-  --surface-2: #16223a;
-  --surface-3: #1d2b47;
-  --line: #22304d;
-  --text: #eaf1ff;
-  --text-dim: #93a4c4;
-  --text-mute: #6b7d9e;
-  --accent: #34d399;
-  --accent-2: #22d3ee;
-  --accent-ink: #052e22;
-  --in: #34d399;
-  --out: #fb7185;
-  --move: #60a5fa;
-  --warn: #fbbf24;
-  --danger: #f43f5e;
+  /* أبيض وأصفر — الثيم الأساسي */
+  --bg: #ffffff;
+  --bg-soft: #fffdf6;
+  --surface: #ffffff;
+  --surface-2: #fffaea;
+  --surface-3: #fff2c9;
+  --line: #f0e3bd;
+  --text: #191307;
+  --text-dim: #6b5d3d;
+  --text-mute: #877a58;
+  --accent: #ffd21e;          /* الأصفر الأساسي: تعبئة */
+  --accent-2: #ffb400;        /* عنبري للتدرّجات */
+  --accent-ink: #221a00;      /* نص فوق الأصفر */
+  --accent-text: #8a6400;     /* أصفر مقروء للنص والأيقونات على الأبيض */
+  --chart-hi: #a06a00;        /* تمييز عمود في الرسم */
+  --in: #0b5cad;
+  --out: #c92a3f;
+  --move: #6d28d9;
+  --warn: #a35a00;
+  --danger: #c92a3f;
   --radius: 20px;
   --radius-sm: 14px;
-  --shadow: 0 10px 30px -18px rgba(0, 0, 0, .9);
+  --shadow: 0 10px 26px -20px rgba(92, 66, 0, .55);
   --topbar-h: 58px;
   --tabbar-h: 62px;
   --font: "Segoe UI", system-ui, -apple-system, "Noto Kufi Arabic", "Cairo", "Tahoma", sans-serif;
 }
 
-html[data-theme="light"] {
-  --bg: #f4f7fc;
-  --bg-soft: #eaf0f9;
-  --surface: #ffffff;
-  --surface-2: #f2f6fd;
-  --surface-3: #e5ecf7;
-  --line: #dde5f1;
-  --text: #0d1729;
-  --text-dim: #5b6c88;
-  --text-mute: #8494ae;
-  --accent: #0ea472;
-  --accent-2: #0891b2;
-  --accent-ink: #ffffff;
-  --in: #0f9d63;
-  --out: #e11d48;
-  --move: #2563eb;
-  --warn: #b45309;
-  --danger: #dc2626;
-  --shadow: 0 10px 24px -18px rgba(16, 33, 60, .5);
+html[data-theme="dark"] {
+  --bg: #0f0d08;
+  --bg-soft: #151208;
+  --surface: #1b1710;
+  --surface-2: #231e13;
+  --surface-3: #2e2716;
+  --line: #3a311d;
+  --text: #fdf7e3;
+  --text-dim: #c9ba91;
+  --text-mute: #a1936f;
+  --accent: #ffd21e;
+  --accent-2: #ffb400;
+  --accent-ink: #1a1400;
+  --accent-text: #ffd21e;
+  --chart-hi: #ffe98a;
+  --in: #7cb0ff;
+  --out: #fb7185;
+  --move: #c4a2ff;
+  --warn: #ffc247;
+  --danger: #fb7185;
+  --shadow: 0 12px 30px -20px rgba(0, 0, 0, .95);
 }
 
 /* --------------------------------- أساسيات ------------------------------- */
@@ -69,13 +74,7 @@ html, body {
   overscroll-behavior-y: none;
 }
 
-body {
-  min-height: 100dvh;
-  background-image:
-    radial-gradient(1100px 520px at 100% -10%, rgba(52, 211, 153, .10), transparent 60%),
-    radial-gradient(900px 480px at -10% 8%, rgba(96, 165, 250, .10), transparent 60%);
-  background-attachment: fixed;
-}
+body { min-height: 100dvh; }
 
 h1, h2, h3, p, ul, ol { margin: 0; }
 h1 { font-size: 20px; font-weight: 800; }
@@ -95,6 +94,13 @@ button {
 }
 
 input, select, textarea { font-family: inherit; font-size: 16px; color: inherit; }
+
+/* تركيز واضح لمستخدم الكيبورد */
+:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
 
 .muted { color: var(--text-dim); }
 .small { font-size: 12px; }

@@ -69,9 +69,9 @@ export function sectionHead(title, action = '') {
 
 export function monthSwitcher(monthKey, act = 'shiftMonth') {
   return `<div class="monthsw">
-    <button class="iconbtn iconbtn--sm" data-act="${act}" data-dir="1" aria-label="الشهر السابق">${icon('right', 'ico', 18)}</button>
+    <button class="iconbtn iconbtn--sm" data-act="${act}" data-dir="-1" aria-label="الشهر السابق">${icon('right', 'ico', 18)}</button>
     <span class="monthsw__label">${esc(monthName(monthKey))}</span>
-    <button class="iconbtn iconbtn--sm" data-act="${act}" data-dir="-1" aria-label="الشهر التالي">${icon('left', 'ico', 18)}</button>
+    <button class="iconbtn iconbtn--sm" data-act="${act}" data-dir="1" aria-label="الشهر التالي">${icon('left', 'ico', 18)}</button>
   </div>`;
 }
 

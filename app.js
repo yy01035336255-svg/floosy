@@ -5,8 +5,9 @@
 import {
   app, load, save, esc, fmtMoney, fmtDateAr, categoryById, walletById,
   deleteTxn, emit, todayISO, runRecurring, needsDailyNudge, markNudged,
-  backupOverdue, exportJSON,
+  backupOverdue, exportJSON, reloadFromStorage,
 } from './store.js';
+import { redrawAll } from './charts.js';
 import { icon, toast, openSheet, confirmDialog, downloadFile } from './dom.js';
 import { initRouter, setGlobalActions, rerender, go } from './router.js';
 import { startOnboarding, seedIfEmpty } from './onboarding.js';
@@ -34,6 +35,16 @@ function boot() {
     if (document.visibilityState === 'hidden') save(true);
   });
   window.addEventListener('beforeunload', () => save(true));
+
+  // تاب تاني عدّل البيانات؟ نقرأ آخر نسخة بدل ما نكتب فوقها بحالتنا القديمة
+  window.addEventListener('storage', (e) => {
+    if (e.key !== 'floosy.db.v1' || !e.newValue) return;
+    if (reloadFromStorage()) {
+      applyTheme();
+      rerender();
+      toast('اتحدّثت البيانات من تاب تاني.', 'info');
+    }
+  });
 
   if (!app.db.profile.onboarded) {
     setTimeout(startOnboarding, 350);
@@ -75,6 +86,12 @@ function afterBoot() {
   });
   // 4) فحص كل دقيقة لو التطبيق مفتوح
   setInterval(() => { maybeNotify(); }, 60000);
+  // 5) الرسوم تتعاد على تغيير المقاس/الدوران
+  let rz = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(rz);
+    rz = setTimeout(() => redrawAll(), 180);
+  });
 }
 
 async function maybeNotify() {
@@ -101,9 +118,11 @@ async function maybeNotify() {
 }
 
 function applyTheme() {
-  const theme = app.db.profile.theme || 'dark';
+  const theme = app.db.profile.theme === 'dark' ? 'dark' : 'light';
   document.documentElement.dataset.theme = theme;
   document.body.classList.toggle('hide-amounts', !!app.db.settings.hideAmounts);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', theme === 'dark' ? '#0f0d08' : '#ffffff');
 }
 
 /* ----------------------------- تفاصيل الحركة ----------------------------- */
@@ -121,7 +140,7 @@ function openTxnSheet(id) {
     body: `
       <div class="txdetail">
         <div class="txdetail__amount ${t.kind === 'expense' ? 'is-out' : t.kind === 'income' ? 'is-in' : ''}">
-          ${fmtMoney(t.amountMinor, { decimals: 2, force: t.kind === 'expense' ? 'neg' : t.kind === 'income' ? 'pos' : undefined })}
+          ${fmtMoney(t.amountMinor, { decimals: (Math.abs(t.amountMinor) % 100) ? 2 : 0, force: t.kind === 'expense' ? 'neg' : t.kind === 'income' ? 'pos' : undefined })}
           <span>ج.م</span>
         </div>
         <div class="txdetail__rows">
@@ -132,9 +151,9 @@ function openTxnSheet(id) {
           ${t.note ? `<div><span>ملاحظة</span><b>${esc(t.note)}</b></div>` : ''}
         </div>
       </div>`,
-    actions: `<button class="btn btn--danger btn--ghost" data-txdel="1">حذف</button>
+    actions: `<button class="btn btn--primary" data-close="1">تمام</button>
       <button class="btn btn--ghost" data-txedit="1">تعديل</button>
-      <button class="btn btn--primary" data-close="1">تمام</button>`,
+      <button class="btn btn--danger btn--ghost" data-txdel="1">حذف</button>`,
     onMount(el, close) {
       el.querySelector('[data-txedit]').onclick = () => { close(); location.hash = `#/add?id=${t.id}`; };
       el.querySelector('[data-txdel]').onclick = async () => {
@@ -165,7 +184,7 @@ function registerSW() {
         if (!nw) return;
         nw.addEventListener('statechange', () => {
           if (nw.state === 'installed' && navigator.serviceWorker.controller) {
-            toast('في نسخة جديدة. اقفل التطبيق وافتحه تاني.', 'info');
+            toast('في تحديث جديد جاهز.', 'info', { label: 'حدّث', onClick: () => location.reload() });
           }
         });
       });

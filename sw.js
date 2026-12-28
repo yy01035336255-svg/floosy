@@ -1,10 +1,13 @@
 /* ============================================================================
    فلوسي — Service Worker
-   استراتيجية: cache-first لكل ملفات التطبيق + fallback للصفحة الرئيسية.
-   أي ملف جديد لازم يتضاف في PRECACHE، وأي تعديل لازم يرفع CACHE_VERSION.
+   الاستراتيجية:
+   - صفحات التنقّل: الشبكة أولًا (عشان أي تحديث يوصل فورًا) وكاش لما مفيش نت.
+   - ملفات الكود (js/css/html/json): الشبكة أولًا مع كاش احتياطي.
+   - الصور والأيقونات: الكاش أولًا (نادرًا ما بتتغيّر).
+   أي تعديل في ملف لازم يرفع CACHE_VERSION عشان الكاش القديم يتمسح.
    ========================================================================== */
 
-const CACHE_VERSION = 'floosy-v1.4.4';
+const CACHE_VERSION = 'floosy-v1.5.0';
 const PRECACHE = [
   './',
   './index.html',
@@ -62,12 +65,14 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
       for (const c of list) {
-        if (c.url.includes('/floosy/') && 'focus' in c) return c.focus();
+        if ('focus' in c) return c.focus();
       }
       return self.clients.openWindow(target);
     })
   );
 });
+
+const CODE_EXT = /\.(?:js|css|html|json|webmanifest)$/;
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
@@ -75,6 +80,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
 
+  // التنقّل: شبكة أولًا، ولو مفيش نت نرجّع الصفحة من الكاش
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req)
@@ -83,21 +89,42 @@ self.addEventListener('fetch', (event) => {
           caches.open(CACHE_VERSION).then((c) => c.put(req, copy)).catch(() => {});
           return res;
         })
-        .catch(() => caches.match('./index.html').then((r) => r || caches.match('./')))
+        .catch(() => caches.match(req).then((r) => r || caches.match('./index.html')))
     );
     return;
   }
 
-  event.respondWith(
-    caches.match(req).then((hit) => {
-      if (hit) return hit;
-      return fetch(req).then((res) => {
+  // الصور: كاش أولًا
+  if (req.destination === 'image') {
+    event.respondWith(
+      caches.match(req).then((hit) => hit || fetch(req).then((res) => {
         if (res && res.status === 200 && res.type === 'basic') {
           const copy = res.clone();
           caches.open(CACHE_VERSION).then((c) => c.put(req, copy)).catch(() => {});
         }
         return res;
-      }).catch(() => hit);
-    })
+      }).catch(() => hit))
+    );
+    return;
+  }
+
+  // الكود: شبكة أولًا (تحديث فوري) مع كاش احتياطي للأوفلاين
+  if (CODE_EXT.test(url.pathname)) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.status === 200 && res.type === 'basic') {
+            const copy = res.clone();
+            caches.open(CACHE_VERSION).then((c) => c.put(req, copy)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => caches.match(req))
+    );
+    return;
+  }
+
+  event.respondWith(
+    caches.match(req).then((hit) => hit || fetch(req).catch(() => hit))
   );
 });
