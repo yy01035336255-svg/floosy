@@ -16,9 +16,7 @@
   margin-top: 2px;
 }
 .amountbox__cur { font-size: 13px; color: var(--text-dim); margin-inline-start: 6px; }
-.amountbox--expense .amountbox__value { color: var(--out); }
-.amountbox--income .amountbox__value { color: var(--in); }
-.amountbox--transfer .amountbox__value { color: var(--move); }
+.amountbox__value { color: var(--text); }
 
 .numpad {
   display: grid;
@@ -71,8 +69,7 @@
 }
 .kpi span { font-size: 11px; color: var(--text-dim); }
 .kpi b { font-size: 15px; }
-.kpi--in b { color: var(--in); }
-.kpi--out b { color: var(--out); }
+.kpi--in b, .kpi--out b { color: var(--text); }
 
 .sumstrip {
   display: flex;
@@ -220,6 +217,6 @@
   font-size: 10.5px;
   font-weight: 700;
 }
-.badge--good { background: color-mix(in srgb, var(--in) 16%, transparent); color: var(--in); }
+.badge--good { background: var(--surface-2); color: var(--text); }
 .badge--warn { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); }
 .badge--muted { background: var(--surface-2); color: var(--text-dim); }
